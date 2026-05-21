@@ -9,7 +9,7 @@ const RATE_LIMIT_WINDOW = 60 * 60 * 1000 // 1 hour in ms
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
-    const { name, email, message, website } = body
+    const { name, email, message, website, company } = body
 
     // Honeypot check
     if (website) {
@@ -26,6 +26,7 @@ export async function POST(request: NextRequest) {
     }
 
     const sanitizedMessage = message?.trim().slice(0, 500) || ''
+    const sanitizedCompany = typeof company === 'string' ? company.trim().slice(0, 80) : ''
 
     // Get client IP for rate limiting
     const ip = request.headers.get('x-forwarded-for')?.split(',')[0] ||
@@ -59,6 +60,7 @@ export async function POST(request: NextRequest) {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
       name: name.trim(),
       email: email.trim(),
+      company: sanitizedCompany || undefined,
       message: sanitizedMessage,
       createdAt: new Date().toISOString(),
       ip,
@@ -81,9 +83,10 @@ export async function GET() {
   try {
     const entries = await getEntries()
     // Return public entries without email and IP
-    const publicEntries = entries.map(({ id, name, message, createdAt }) => ({
+    const publicEntries = entries.map(({ id, name, company, message, createdAt }) => ({
       id,
       name,
+      company,
       message,
       createdAt,
     }))

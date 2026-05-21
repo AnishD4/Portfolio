@@ -1,80 +1,151 @@
 'use client'
 
-const honors = [
-  'Presidential Award (Middle School & Elementary School)',
-  'Writing Published in Young Writers\' Anthology',
-  'National Latin Exam Magna Cum Laude Award',
-  '2nd Place, School MathCounts',
-  'Chapter MathCounts Team 2nd Place',
-  '2nd Place, GoSTEM Chemistry Competition (TJHSST Hosted)',
-  'Completed MIT CubeSat Course',
-  'Completed MIT AI & Quantum Computing Courses',
-  'Completed Robotics & Arduinos Camp',
-  '1st Place, School-wide AMC 8 Competition',
-  '8th & 9th Grade Honor Roll',
-  'Principal\'s List (5th Grade)',
+import { useEffect, useRef } from 'react'
+import gsap from 'gsap'
+import CountUp from 'react-countup'
+import { useInView } from 'react-intersection-observer'
+import { motion } from 'framer-motion'
+
+const achievements = [
+  { place: '1st', title: 'Spark Sphere Hackathon', type: 'Hackathon' },
+  { place: '1st', title: 'Magic Mind Hackathon', type: 'Hackathon' },
+  { place: 'Best UI/UX', title: 'Academies of Loudoun Hackathon', type: 'Hackathon' },
+  { place: '67/910', title: 'National Cyber Skyline (Team)', type: 'Cybersecurity' },
+  { place: 'Top 5%', title: 'National Cyber Skyline (Individual)', type: 'Cybersecurity' },
+  { place: '1st Place', title: 'Virginia High School Cyber Cup', type: 'Cybersecurity' },
+  { place: '2nd', title: 'GoSTEM Chemistry (TJHSST-hosted)', type: 'STEM' },
+  { place: '3rd', title: 'Science Olympiad Dynamic Planet', type: 'STEM' },
+  { place: '3rd', title: 'Lockheed Martin Code Quest (Advanced)', type: 'Programming' },
+  { place: 'Top 40', title: 'MIT CubeSat Course (Nationally)', type: 'Research' },
+  { place: 'School Record', title: 'Triple Jump (Track & Field)', type: 'Athletics' },
+  { place: '2nd Degree', title: 'Black Belt (Tae Kwon Do)', type: 'Martial Arts' },
+  { place: 'Qualifier', title: 'Indoor & Outdoor Track Regional', type: 'Athletics' }
 ]
 
-const hobbies = [
-  'Leetcode',
-  'Code Forces',
-  'National Cyber League',
-  'PicoCTF',
-  'Weight Lifting',
-  'Latin',
-  'Art',
-  'Puzzle Solving',
-  'Escape Rooms',
-  'Chess',
-  'Computer Games',
-  'CTFLearn',
-  'CyberPatriot',
+const statCards = [
+  { label: 'First Place Wins', value: 3 },
+  { label: 'Top 5% Rankings', value: 1 },
+  { label: 'Tournament Budget Managed', value: 3900, prefix: '$' },
+  { label: 'Global Platform Users', value: 1200, suffix: '+' }
 ]
+
+function AchievementCard({ achievement }: { achievement: typeof achievements[0] }) {
+  const colors: Record<string, string> = {
+    'Hackathon': 'from-[#FF6B35] to-[#FFB366]',
+    'Cybersecurity': 'from-[#4FC3F7] to-[#81D4FA]',
+    'STEM': 'from-[#81C784] to-[#A5D6A7]',
+    'Programming': 'from-[#FFD54F] to-[#FFE082]',
+    'Research': 'from-[#CE93D8] to-[#E1BEE7]',
+    'Athletics': 'from-[#FF6B6B] to-[#FF8A8A]',
+    'Martial Arts': 'from-[#FF8A65] to-[#FFAB91]'
+  }
+
+  return (
+    <div className={`
+      flex-shrink-0 w-80 px-6 py-4 rounded-xl border border-white/10
+      bg-gradient-to-br ${colors[achievement.type]} bg-opacity-10
+      hover:bg-opacity-20 transition-all
+    `}>
+      <p className={`text-sm font-semibold bg-gradient-to-r ${colors[achievement.type]} bg-clip-text text-transparent`}>
+        {achievement.place}
+      </p>
+      <p className="text-white font-semibold text-lg mt-1">{achievement.title}</p>
+      <p className="text-gray-400 text-xs mt-2">{achievement.type}</p>
+    </div>
+  )
+}
 
 export default function Honors() {
+  const marqueeRef = useRef<HTMLDivElement>(null)
+  const { ref: statsRef, inView: statsInView } = useInView({ triggerOnce: true, threshold: 0.3 })
+
+  useEffect(() => {
+    if (!marqueeRef.current) return
+
+    const marquee = marqueeRef.current
+    const items = marquee.children
+    
+    // Clone items for seamless loop
+    Array.from(items).forEach(item => {
+      const clone = (item as HTMLElement).cloneNode(true) as HTMLElement
+      marquee.appendChild(clone)
+    })
+
+    const width = marquee.scrollWidth / 2
+    
+    gsap.fromTo(
+      marquee,
+      { x: 0 },
+      {
+        x: -width,
+        duration: 30,
+        repeat: -1,
+        ease: 'none'
+      }
+    )
+
+    return () => {
+      gsap.killTweensOf(marquee)
+    }
+  }, [])
+
   return (
-    <section id="honors" className="py-16 bg-white dark:bg-gray-800">
-      <div className="max-w-5xl mx-auto px-4">
-        <h2 className="text-3xl font-bold text-center mb-8">Honors & Achievements</h2>
+    <section id="honors" className="py-20 px-4">
+      <div className="max-w-6xl mx-auto">
+        {/* Header */}
+        <div className="text-center mb-12">
+          <h2 className="text-4xl md:text-5xl font-bold text-white font-display">
+            Achievements
+          </h2>
+          <div className="w-20 h-1 bg-gradient-to-r from-[#FFD54F] to-[#FF6B35] mx-auto mt-4" />
+        </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          {/* Honors */}
-          <div className="bg-gradient-to-br from-yellow-50 to-amber-50 dark:from-yellow-900/20 dark:to-amber-900/20 rounded-xl p-6">
-            <h3 className="text-xl font-semibold text-amber-700 dark:text-amber-400 mb-4 flex items-center">
-              <svg className="w-6 h-6 mr-2" fill="currentColor" viewBox="0 0 20 20">
-                <path fillRule="evenodd" d="M5 2a1 1 0 011 1v1h1a1 1 0 010 2H6v1a1 1 0 01-2 0V6H3a1 1 0 010-2h1V3a1 1 0 011-1zm0 10a1 1 0 011 1v1h1a1 1 0 110 2H6v1a1 1 0 11-2 0v-1H3a1 1 0 110-2h1v-1a1 1 0 011-1zM12 2a1 1 0 01.967.744L14.146 7.2 17.5 9.134a1 1 0 010 1.732l-3.354 1.935-1.18 4.455a1 1 0 01-1.933 0L9.854 12.8 6.5 10.866a1 1 0 010-1.732l3.354-1.935 1.18-4.455A1 1 0 0112 2z" clipRule="evenodd" />
-              </svg>
-              Awards &amp; Recognition
-            </h3>
-            <ul className="space-y-2">
-              {honors.map((honor, idx) => (
-                <li key={idx} className="flex items-start text-gray-700 dark:text-gray-300">
-                  <span className="text-amber-500 mr-2">*</span>
-                  <span>{honor}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          {/* Hobbies */}
-          <div className="bg-gradient-to-br from-purple-50 to-indigo-50 dark:from-purple-900/20 dark:to-indigo-900/20 rounded-xl p-6">
-            <h3 className="text-xl font-semibold text-purple-700 dark:text-purple-400 mb-4 flex items-center">
-              <svg className="w-6 h-6 mr-2" fill="currentColor" viewBox="0 0 20 20">
-                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clipRule="evenodd" />
-              </svg>
-              Hobbies &amp; Interests
-            </h3>
-            <div className="flex flex-wrap gap-2">
-              {hobbies.map((hobby) => (
-                <span
-                  key={hobby}
-                  className="px-3 py-1 bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-full text-sm border border-purple-200 dark:border-purple-700"
-                >
-                  {hobby}
-                </span>
-              ))}
+        {/* Stats Counter */}
+        <motion.div
+          ref={statsRef}
+          initial={{ opacity: 0, y: 20 }}
+          animate={statsInView ? { opacity: 1, y: 0 } : {}}
+          transition={{ duration: 0.6 }}
+          className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-12"
+        >
+          {statCards.map((stat, idx) => (
+            <div key={idx} className="bg-white/5 border border-white/10 rounded-xl p-4 text-center hover:bg-white/10 transition-all">
+              <p className="text-2xl md:text-3xl font-bold text-[#FFD54F]">
+                {stat.prefix}{statsInView ? <CountUp end={stat.value} /> : 0}{stat.suffix}
+              </p>
+              <p className="text-gray-400 text-sm mt-2">{stat.label}</p>
             </div>
+          ))}
+        </motion.div>
+
+        {/* Scrolling Marquee */}
+        <div className="relative overflow-hidden mb-8">
+          <div className="absolute top-0 bottom-0 left-0 w-12 bg-gradient-to-r from-gray-900 to-transparent z-10 pointer-events-none" />
+          <div className="absolute top-0 bottom-0 right-0 w-12 bg-gradient-to-l from-gray-900 to-transparent z-10 pointer-events-none" />
+          
+          <div ref={marqueeRef} className="flex gap-6 py-4">
+            {achievements.map((achievement, idx) => (
+              <AchievementCard key={`${achievement.title}-${idx}`} achievement={achievement} />
+            ))}
           </div>
+        </div>
+
+        {/* Achievements Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-12">
+          {achievements.slice(0, 9).map((achievement, idx) => (
+            <motion.div
+              key={idx}
+              initial={{ opacity: 0, y: 10 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ delay: idx * 0.05 }}
+              className="bg-white/5 border border-white/10 rounded-lg p-4 hover:bg-white/10 transition-all"
+            >
+              <p className="text-[#FFD54F] font-semibold text-sm mb-1">{achievement.place}</p>
+              <p className="text-white font-semibold">{achievement.title}</p>
+              <p className="text-gray-400 text-xs mt-2">{achievement.type}</p>
+            </motion.div>
+          ))}
         </div>
       </div>
     </section>

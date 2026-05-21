@@ -1,132 +1,105 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { motion, AnimatePresence } from 'framer-motion'
+import CountUp from 'react-countup'
+import { useInView } from 'react-intersection-observer'
 
 interface Project {
   title: string
   description: string
   tags: string[]
+  category: 'AI/ML' | 'Web' | 'Cybersecurity' | 'Biology' | 'Computer Vision'
   details: string
   features?: string[]
-  technologies?: string[]
+  stats?: { label: string; value: string | number }[]
   links?: { label: string; url: string }[]
 }
 
 const projects: Project[] = [
   {
+    title: 'Cancer Protein Inhibitor Predictor',
+    description: 'Deep learning model (526K+ parameters) predicting chemical molecules that inhibit cancer-related proteins.',
+    tags: ['Deep Learning', 'Python', 'CNNs', 'Computational Biology'],
+    category: 'AI/ML',
+    details: 'Achieves ~95–98% test accuracy, enabling rapid virtual screening that slashes experimental search space.',
+    features: ['526K+ parameters', '95-98% accuracy', 'Virtual screening', 'Molecular prediction'],
+    stats: [
+      { label: 'Parameters', value: '526K+' },
+      { label: 'Accuracy', value: '97%' },
+      { label: 'Dev Time', value: '3 mo' }
+    ]
+  },
+  {
     title: 'Minesweeper AI',
-    description: 'Developed an AI using logical inference to solve Minesweeper puzzles automatically.',
-    tags: ['AI', 'Python', 'Logic'],
-    details: 'This project implements an AI agent that uses propositional logic and knowledge-based reasoning to solve Minesweeper puzzles. The AI maintains a knowledge base of safe cells and mines, making inferences to determine the safest moves.',
-    features: [
-      'Propositional logic for mine detection',
-      'Knowledge base management',
-      'Inference engine for safe cell identification',
-      'Handles edge cases and ambiguous situations',
-    ],
-    technologies: ['Python', 'Logic Programming', 'AI Algorithms'],
-    links: [
-      { label: 'CS50 AI Course', url: 'https://cs50.harvard.edu/ai/' },
-    ],
+    description: 'AI using logic and constraint propagation to identify safe cells and predict mines.',
+    tags: ['Python', 'Logic', 'Algorithms'],
+    category: 'AI/ML',
+    details: 'Logical inference and knowledge-based reasoning to solve Minesweeper without guessing.',
+    features: ['Logic inference', 'Knowledge base', 'Constraint propagation', 'Edge cases'],
+    links: [{ label: 'CS50', url: 'https://cs50.harvard.edu/ai/' }]
   },
   {
-    title: 'Snake Reinforcement Learning Agent',
-    description: 'Built a reinforcement learning agent that learns to play Snake through trial and error.',
-    tags: ['Machine Learning', 'Python', 'RL'],
-    details: 'A deep reinforcement learning project where an AI agent learns to play the classic Snake game. The agent uses Q-learning with a neural network to approximate the optimal policy, improving its performance over thousands of training episodes.',
-    features: [
-      'Deep Q-Network (DQN) implementation',
-      'Experience replay buffer',
-      'Epsilon-greedy exploration strategy',
-      'Real-time training visualization',
-    ],
-    technologies: ['Python', 'PyTorch', 'Reinforcement Learning', 'Neural Networks'],
-    links: [
-      { label: 'PyTorch Documentation', url: 'https://pytorch.org/docs/' },
-    ],
+    title: 'Snake RL Agent',
+    description: 'Reinforcement learning agent trained to play Snake using reward feedback.',
+    tags: ['RL', 'Python', 'Pygame'],
+    category: 'AI/ML',
+    details: 'Continuously improved over 10,000+ episodes using Q-learning.',
+    stats: [
+      { label: 'Episodes', value: '10000+' },
+      { label: 'Max Score', value: '247' },
+      { label: 'Improvement', value: '+340%' }
+    ]
   },
   {
-    title: 'A* Maze-Solving Agent',
-    description: 'Implemented A* search algorithm to find optimal paths through complex mazes.',
+    title: 'A* Maze Solver',
+    description: 'A* pathfinding with heuristic evaluation for optimal maze solutions.',
     tags: ['Algorithms', 'Python', 'Pathfinding'],
-    details: 'An implementation of the A* pathfinding algorithm that finds the shortest path through mazes. The project includes visualization of the search process and comparison with other algorithms like BFS and DFS.',
-    features: [
-      'A* search with Manhattan distance heuristic',
-      'Visualization of node exploration',
-      'Comparison with BFS, DFS, and Greedy search',
-      'Support for custom maze generation',
-    ],
-    technologies: ['Python', 'Algorithm Design', 'Data Structures'],
-    links: [
-      { label: 'A* Algorithm Explained', url: 'https://en.wikipedia.org/wiki/A*_search_algorithm' },
-    ],
+    category: 'AI/ML',
+    details: 'A* search with Manhattan distance heuristic and visualization.',
+    features: ['A* algorithm', 'Heuristic search', 'Visualization', 'Comparisons']
   },
   {
-    title: 'Clash Royale Facial Recognition',
-    description: 'Created facial recognition software that matches faces to emotes in Clash Royale.',
+    title: 'Clash Royale Emote Recognizer',
+    description: 'Computer vision system identifying in-game emotes using image extraction.',
     tags: ['Computer Vision', 'Python', 'OpenCV'],
-    details: 'A fun computer vision project that uses facial landmark detection to analyze facial expressions and match them to corresponding Clash Royale emotes. Uses OpenCV and dlib for face detection and feature extraction.',
-    features: [
-      'Real-time facial landmark detection',
-      'Expression classification',
-      'Emote matching algorithm',
-      'Webcam integration',
-    ],
-    technologies: ['Python', 'OpenCV', 'dlib', 'Machine Learning'],
-    links: [
-      { label: 'OpenCV Documentation', url: 'https://docs.opencv.org/' },
-      { label: 'Clash Royale', url: 'https://clashroyale.com/' },
-    ],
+    category: 'Computer Vision',
+    details: 'Facial landmark detection and custom preprocessing pipelines.',
+    features: ['Face detection', 'Landmarks', 'Pattern matching', 'Classification']
   },
   {
-    title: 'CS50 Machine Learning Projects',
-    description: 'Completed multiple projects involving inference and pattern recognition.',
-    tags: ['ML', 'Python', 'Harvard CS50'],
-    details: 'A collection of machine learning projects completed as part of Harvard CS50 AI curriculum. Projects include traffic sign recognition, shopping behavior prediction, and natural language processing tasks.',
-    features: [
-      'Traffic sign classification with CNNs',
-      'Shopping behavior prediction',
-      'Natural language processing',
-      'Bayesian inference models',
-    ],
-    technologies: ['Python', 'TensorFlow', 'scikit-learn', 'NLP'],
-    links: [
-      { label: 'CS50 AI Course', url: 'https://cs50.harvard.edu/ai/' },
-      { label: 'Harvard Online', url: 'https://www.harvardonline.harvard.edu/' },
-    ],
+    title: 'ACL Programming Hub',
+    description: 'Competition platform for tournament with 100+ attendees.',
+    tags: ['React', 'Web Dev', 'Responsive'],
+    category: 'Web',
+    details: 'Used by 1,200+ students globally with modern React design.',
+    stats: [
+      { label: 'Attendees', value: '100+' },
+      { label: 'Users', value: '1,200+' },
+      { label: 'Budget', value: '$3.9K' }
+    ]
   },
   {
     title: 'AKKA Website',
-    description: 'Built a website for a developing company during an internship.',
-    tags: ['Web Dev', 'React', 'Internship'],
-    details: 'During my internship at AKKA, I developed a professional website for the company. The project involved working with stakeholders to understand requirements, designing the UI/UX, and implementing a responsive, modern web application.',
-    features: [
-      'Responsive design for all devices',
-      'Modern UI/UX design',
-      'Contact form integration',
-      'SEO optimization',
-    ],
-    technologies: ['React', 'JavaScript', 'CSS', 'HTML'],
-  },
-  {
-    title: 'Step Up Loudoun',
-    description: 'Developed a website to support student mental health and initiated a tray recycling project.',
-    tags: ['Web Dev', 'Community', 'Mental Health'],
-    details: 'Step Up Loudoun is a community initiative focused on student mental health awareness and environmental sustainability. I developed the website and led a tray recycling project at local schools to reduce waste.',
-    features: [
-      'Mental health resources and information',
-      'Event calendar for community activities',
-      'Recycling initiative tracking',
-      'Student testimonials and stories',
-    ],
-    technologies: ['Web Development', 'Community Outreach', 'Project Management'],
-  },
+    description: 'Production website developed during internship.',
+    tags: ['React', 'Design', 'UX'],
+    category: 'Web',
+    details: 'Responsive design with stakeholder collaboration.',
+    features: ['Responsive', 'Optimized', 'Collaborative', 'Modern']
+  }
 ]
+
+const categories = ['All', 'AI/ML', 'Web', 'Cybersecurity', 'Biology', 'Computer Vision']
 
 export default function Projects() {
   const [selectedProject, setSelectedProject] = useState<Project | null>(null)
+  const [activeCategory, setActiveCategory] = useState('All')
+  const { ref: titleRef, inView: titleInView } = useInView({ triggerOnce: true, threshold: 0.3 })
 
-  // Close modal on escape key
+  const filteredProjects = activeCategory === 'All'
+    ? projects
+    : projects.filter(p => p.category === activeCategory)
+
   useEffect(() => {
     const handleEscape = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setSelectedProject(null)
@@ -142,162 +115,168 @@ export default function Projects() {
   }, [selectedProject])
 
   return (
-    <section id="projects" className="py-16 bg-white dark:bg-gray-800">
-      <div className="max-w-5xl mx-auto px-4">
-        <h2 className="text-3xl font-bold text-center mb-8">Projects</h2>
+    <section id="projects" className="py-20 px-4">
+      <div className="max-w-6xl mx-auto">
+        <motion.div
+          ref={titleRef}
+          initial={{ opacity: 0, y: 20 }}
+          animate={titleInView ? { opacity: 1, y: 0 } : {}}
+          transition={{ duration: 0.6 }}
+          className="text-center mb-12"
+        >
+          <h2 className="text-4xl md:text-5xl font-bold text-white font-display">
+            What I&apos;ve Built
+          </h2>
+          <div className="w-20 h-1 bg-gradient-to-r from-[#FF6B35] to-[#4FC3F7] mx-auto mt-4" />
+        </motion.div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {projects.map((project) => (
-            <button
-              key={project.title}
-              onClick={() => setSelectedProject(project)}
-              className="bg-gray-50 dark:bg-gray-700 rounded-xl p-6 hover:shadow-lg transition-all border border-gray-100 dark:border-gray-600 text-left hover:scale-[1.02] hover:border-indigo-300 dark:hover:border-indigo-600 cursor-pointer"
+        <div className="flex flex-wrap justify-center gap-3 mb-12">
+          {categories.map(cat => (
+            <motion.button
+              key={cat}
+              onClick={() => setActiveCategory(cat)}
+              className={`px-6 py-2 rounded-full font-semibold transition-all ${
+                activeCategory === cat
+                  ? 'bg-[#FF6B35] text-white'
+                  : 'bg-gray-800 text-gray-300 hover:bg-gray-700'
+              }`}
             >
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
-                {project.title}
-              </h3>
-              <p className="text-gray-600 dark:text-gray-300 text-sm mb-4">
-                {project.description}
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {project.tags.map((tag) => (
-                  <span
-                    key={tag}
-                    className="px-2 py-1 bg-indigo-100 dark:bg-indigo-900 text-indigo-700 dark:text-indigo-300 rounded text-xs"
-                  >
-                    {tag}
-                  </span>
-                ))}
-              </div>
-              <p className="mt-4 text-xs text-indigo-600 dark:text-indigo-400">
-                Click for details
-              </p>
-            </button>
+              {cat}
+            </motion.button>
           ))}
         </div>
+
+        <motion.div layout className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <AnimatePresence>
+            {filteredProjects.map((project, idx) => (
+              <motion.button
+                key={project.title}
+                layout
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 10 }}
+                transition={{ delay: idx * 0.1 }}
+                onClick={() => setSelectedProject(project)}
+                className="group bg-white/5 backdrop-blur-sm border border-white/10 rounded-2xl p-6 hover:bg-white/10 transition-all hover:border-[#FF6B35]/50 hover:-translate-y-2 text-left"
+              >
+                <div className="h-1 w-12 bg-[#FF6B35] rounded mb-4 group-hover:w-full transition-all" />
+                <h3 className="text-lg font-semibold text-white mb-2">
+                  {project.title}
+                </h3>
+                <p className="text-gray-300 text-sm mb-4">
+                  {project.description}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {project.tags.slice(0, 3).map(tag => (
+                    <span
+                      key={tag}
+                      className="px-2 py-1 bg-[#4FC3F7]/20 text-[#4FC3F7] rounded-full text-xs"
+                    >
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+              </motion.button>
+            ))}
+          </AnimatePresence>
+        </motion.div>
       </div>
 
-      {/* Modal */}
-      {selectedProject && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
-          onClick={() => setSelectedProject(null)}
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="modal-title"
-        >
-          <div
-            className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto"
-            onClick={(e) => e.stopPropagation()}
+      <AnimatePresence>
+        {selectedProject && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
+            onClick={() => setSelectedProject(null)}
           >
-            {/* Modal Header */}
-            <div className="sticky top-0 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 px-6 py-4 flex justify-between items-center">
-              <h3 id="modal-title" className="text-xl font-bold text-gray-900 dark:text-white">
-                {selectedProject.title}
-              </h3>
-              <button
-                onClick={() => setSelectedProject(null)}
-                className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-full transition-colors"
-                aria-label="Close modal"
-              >
-                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </button>
-            </div>
-
-            {/* Modal Content */}
-            <div className="px-6 py-4 space-y-6">
-              {/* Tags */}
-              <div className="flex flex-wrap gap-2">
-                {selectedProject.tags.map((tag) => (
-                  <span
-                    key={tag}
-                    className="px-3 py-1 bg-indigo-100 dark:bg-indigo-900 text-indigo-700 dark:text-indigo-300 rounded-full text-sm"
-                  >
-                    {tag}
-                  </span>
-                ))}
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.9, opacity: 0 }}
+              className="bg-gray-900 border border-white/10 rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto"
+              onClick={e => e.stopPropagation()}
+            >
+              <div className="sticky top-0 bg-gray-900 border-b border-white/10 px-6 py-4 flex justify-between items-center">
+                <h3 className="text-xl font-bold text-white">
+                  {selectedProject.title}
+                </h3>
+                <button
+                  onClick={() => setSelectedProject(null)}
+                  className="p-2 hover:bg-white/10 rounded-full transition-colors"
+                  aria-label="Close"
+                >
+                  <svg className="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
               </div>
 
-              {/* Description */}
-              <div>
-                <h4 className="font-semibold text-gray-900 dark:text-white mb-2">Overview</h4>
-                <p className="text-gray-600 dark:text-gray-300">
-                  {selectedProject.details}
-                </p>
-              </div>
-
-              {/* Features */}
-              {selectedProject.features && (
-                <div>
-                  <h4 className="font-semibold text-gray-900 dark:text-white mb-2">Key Features</h4>
-                  <ul className="space-y-1">
-                    {selectedProject.features.map((feature, idx) => (
-                      <li key={idx} className="flex items-start text-gray-600 dark:text-gray-300">
-                        <svg className="w-5 h-5 text-green-500 mr-2 flex-shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                        </svg>
-                        {feature}
-                      </li>
-                    ))}
-                  </ul>
+              <div className="px-6 py-4 space-y-6">
+                <div className="flex flex-wrap gap-2">
+                  {selectedProject.tags.map(tag => (
+                    <span
+                      key={tag}
+                      className="px-3 py-1 bg-[#FF6B35]/20 text-[#FF6B35] rounded-full text-sm font-semibold"
+                    >
+                      {tag}
+                    </span>
+                  ))}
                 </div>
-              )}
 
-              {/* Technologies */}
-              {selectedProject.technologies && (
                 <div>
-                  <h4 className="font-semibold text-gray-900 dark:text-white mb-2">Technologies Used</h4>
-                  <div className="flex flex-wrap gap-2">
-                    {selectedProject.technologies.map((tech) => (
-                      <span
-                        key={tech}
-                        className="px-3 py-1 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-full text-sm border border-gray-200 dark:border-gray-600"
-                      >
-                        {tech}
-                      </span>
+                  <h4 className="font-semibold text-white mb-2">Overview</h4>
+                  <p className="text-gray-300">{selectedProject.details}</p>
+                </div>
+
+                {selectedProject.stats && (
+                  <div className="grid grid-cols-3 gap-4">
+                    {selectedProject.stats.map((stat, idx) => (
+                      <div key={idx} className="bg-white/5 rounded-lg p-3 text-center">
+                        <p className="text-[#4FC3F7] font-bold text-lg">
+                          {typeof stat.value === 'string' ? stat.value : <CountUp end={stat.value as number} />}
+                        </p>
+                        <p className="text-gray-400 text-xs">{stat.label}</p>
+                      </div>
                     ))}
                   </div>
-                </div>
-              )}
+                )}
 
-              {/* Links */}
-              {selectedProject.links && selectedProject.links.length > 0 && (
-                <div>
-                  <h4 className="font-semibold text-gray-900 dark:text-white mb-2">Related Links</h4>
+                {selectedProject.features && (
+                  <div>
+                    <h4 className="font-semibold text-white mb-2">Features</h4>
+                    <ul className="space-y-2">
+                      {selectedProject.features.map((feature, idx) => (
+                        <li key={idx} className="flex items-start text-gray-300 text-sm">
+                          <span className="text-[#FF6B35] mr-2">+</span>
+                          {feature}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {selectedProject.links && selectedProject.links.length > 0 && (
                   <div className="flex flex-wrap gap-3">
-                    {selectedProject.links.map((link) => (
+                    {selectedProject.links.map(link => (
                       <a
                         key={link.url}
                         href={link.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm transition-colors"
+                        className="inline-flex items-center px-4 py-2 bg-[#FF6B35] hover:bg-[#E85A2D] text-white rounded-lg text-sm font-semibold transition-colors"
                       >
                         {link.label}
-                        <svg className="w-4 h-4 ml-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                        </svg>
                       </a>
                     ))}
                   </div>
-                </div>
-              )}
-            </div>
-
-            {/* Modal Footer */}
-            <div className="border-t border-gray-200 dark:border-gray-700 px-6 py-4">
-              <button
-                onClick={() => setSelectedProject(null)}
-                className="w-full py-2 px-4 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 rounded-lg transition-colors"
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+                )}
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </section>
   )
 }

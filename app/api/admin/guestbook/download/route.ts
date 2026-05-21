@@ -30,13 +30,14 @@ export async function GET(request: NextRequest) {
     const entries = await getEntries()
 
     // Generate CSV
-    const headers = ['ID', 'Name', 'Email', 'Message', 'Created At', 'IP']
+    const headers = ['ID', 'Name', 'Company', 'Email', 'Message', 'Created At', 'IP']
     const csvRows = [headers.join(',')]
 
     for (const entry of entries) {
       const row = [
         entry.id,
         `"${entry.name.replace(/"/g, '""')}"`,
+        `"${(entry.company || '').replace(/"/g, '""')}"`,
         `"${entry.email.replace(/"/g, '""')}"`,
         `"${(entry.message || '').replace(/"/g, '""')}"`,
         entry.createdAt,

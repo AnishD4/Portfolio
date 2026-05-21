@@ -4,6 +4,7 @@ export interface GuestbookEntry {
   id: string
   name: string
   email: string
+  company?: string
   message: string
   createdAt: string
   ip: string
@@ -63,4 +64,3 @@ export async function saveEntry(entry: GuestbookEntry): Promise<boolean> {
 export function getMemoryEntries(): GuestbookEntry[] {
   return memoryEntries
 }
-

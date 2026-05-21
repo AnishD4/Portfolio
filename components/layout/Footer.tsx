@@ -1,12 +1,45 @@
 'use client'
 
+import Link from 'next/link'
+
 export default function Footer() {
   return (
-    <footer className="py-8 bg-gray-100 dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700">
+    <footer className="relative py-8 bg-gray-100 dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700">
+      <Link
+        href="/gaang"
+        className="group absolute left-1 bottom-1 opacity-20 hover:opacity-100 transition-all"
+        aria-label="Secret Gaang page"
+      >
+        <svg
+          width="24"
+          height="24"
+          viewBox="0 0 24 24"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+          className="text-white transition-transform group-hover:scale-[2.5] origin-bottom-left"
+          aria-hidden="true"
+        >
+          <title>Yip yip!</title>
+          <path
+            d="M4 12c0-2 2-4 5-4h6c3 0 5 2 5 4s-2 4-5 4H9c-3 0-5-2-5-4z"
+            stroke="currentColor"
+            strokeWidth="1.5"
+          />
+          <circle cx="7" cy="11" r="1" fill="currentColor" />
+          <circle cx="17" cy="11" r="1" fill="currentColor" />
+          <path
+            d="M2.5 10.5l1.5 1.5M21.5 10.5l-1.5 1.5"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+          />
+        </svg>
+      </Link>
+
       <div className="max-w-6xl mx-auto px-4">
         <div className="flex flex-col md:flex-row justify-between items-center">
           <p className="text-gray-600 dark:text-gray-400 text-sm">
-            © {new Date().getFullYear()} Atharv Amey Dhore. All rights reserved.
+            © {new Date().getFullYear()} Atharv Dhore. Built with Next.js and TypeScript.
           </p>
           <div className="flex items-center space-x-4 mt-4 md:mt-0">
             <a

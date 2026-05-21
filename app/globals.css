@@ -82,3 +82,20 @@
   background: #6b7280;
 }
 
+/* Gradient text utility */
+.gradient-text {
+  @apply bg-gradient-to-r from-[#FF6B35] to-[#4FC3F7] bg-clip-text text-transparent;
+}
+
+/* Glassmorphism */
+.glass {
+  @apply bg-white/5 backdrop-blur-md border border-white/10;
+}
+
+/* Hide cursor on touch devices */
+@media (hover: none) {
+  [class*="cursor"] {
+    display: none !important;
+  }
+}
+

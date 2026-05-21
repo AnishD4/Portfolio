@@ -6,6 +6,7 @@ interface GuestbookEntry {
   id: string
   name: string
   email: string
+  company?: string
   message: string
   createdAt: string
   ip: string
@@ -172,6 +173,7 @@ export default function AdminGuestbook() {
               <thead className="bg-gray-100 dark:bg-gray-700">
                 <tr>
                   <th className="px-4 py-3 text-left text-sm font-medium text-gray-700 dark:text-gray-300">Name</th>
+                  <th className="px-4 py-3 text-left text-sm font-medium text-gray-700 dark:text-gray-300">Company</th>
                   <th className="px-4 py-3 text-left text-sm font-medium text-gray-700 dark:text-gray-300">Email</th>
                   <th className="px-4 py-3 text-left text-sm font-medium text-gray-700 dark:text-gray-300">Message</th>
                   <th className="px-4 py-3 text-left text-sm font-medium text-gray-700 dark:text-gray-300">Date</th>
@@ -181,7 +183,7 @@ export default function AdminGuestbook() {
               <tbody className="divide-y divide-gray-200 dark:divide-gray-600">
                 {entries.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="px-4 py-8 text-center text-gray-500 dark:text-gray-400">
+                    <td colSpan={6} className="px-4 py-8 text-center text-gray-500 dark:text-gray-400">
                       No guestbook entries yet
                     </td>
                   </tr>
@@ -189,6 +191,7 @@ export default function AdminGuestbook() {
                   entries.map((entry) => (
                     <tr key={entry.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
                       <td className="px-4 py-3 text-sm text-gray-900 dark:text-white">{entry.name}</td>
+                      <td className="px-4 py-3 text-sm text-gray-600 dark:text-gray-300">{entry.company || '-'}</td>
                       <td className="px-4 py-3 text-sm text-gray-600 dark:text-gray-300">{entry.email}</td>
                       <td className="px-4 py-3 text-sm text-gray-600 dark:text-gray-300 max-w-xs truncate">
                         {entry.message || '-'}

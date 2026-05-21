@@ -15,23 +15,65 @@ interface Experience {
 
 const experiences: Experience[] = [
   {
-    title: 'Tutor & Course Maker',
+    title: 'CS Tutor & Curriculum Developer',
     company: 'Code Ninjas',
-    period: 'August 2024 - Present',
-    description: 'Teaching coding and cybersecurity to students while developing comprehensive curricula.',
+    period: '2025 — Present',
+    description: 'Designed and expanded cybersecurity curriculum; tutoring in JavaScript, data structures, and competitive programming.',
     responsibilities: [
-      'Expanded a cybersecurity course from 2 hours to a comprehensive 12-hour interactive curriculum',
-      'Currently developing an AI course for students',
-      'Lead and facilitate various coding clubs',
-      'Tutor students on debugging, 2D arrays, JavaScript, and other programming concepts',
-      'Head Maker of Cyber Security program',
+      'Expanded cybersecurity curriculum from 2 hours to 12 hours of comprehensive instruction',
+      'Currently developing advanced AI course for students',
+      'Tutored students on JavaScript, 2D arrays, data structures, and debugging strategies',
+      'Lead instructor for cybersecurity fundamentals program',
+      'Mentored 20+ students in competitive programming strategies'
     ],
-    skills: ['Teaching', 'Curriculum Development', 'Cybersecurity', 'JavaScript', 'Python'],
-    details: 'At Code Ninjas, I work as both a tutor and course developer. My primary focus has been expanding the cybersecurity curriculum from a brief 2-hour introduction to a comprehensive 12-hour interactive course that covers topics from basic security concepts to hands-on ethical hacking exercises. I also mentor students one-on-one, helping them understand complex programming concepts and debug their code.',
-    links: [
-      { label: 'Code Ninjas', url: 'https://www.codeninjas.com/' },
-    ],
+    skills: ['Teaching', 'Curriculum Development', 'Cybersecurity', 'JavaScript', 'Python', 'Mentoring'],
+    details: 'At Code Ninjas, I work as both a tutor and course developer. My primary focus has been expanding the cybersecurity curriculum from a brief 2-hour introduction to a comprehensive 12-hour interactive course covering topics from basic security concepts to hands-on ethical hacking exercises. I also mentor students one-on-one, helping them understand complex programming concepts and debug their code.'
   },
+  {
+    title: 'Competitive Programming Lead',
+    company: 'ACL (Academies of Loudoun)',
+    period: 'Sept 2025 — Present',
+    description: 'Tournament director and club founder; organized $3,900 competition with 100+ participants.',
+    responsibilities: [
+      'Founded and lead the Competitive Programming Club at school',
+      'Organized statewide coding competition with 100+ high school attendees',
+      'Managed $3,900 tournament budget and logistics',
+      'Created and tested competition problems',
+      'Coordinate with 1,200+ global platform users'
+    ],
+    skills: ['Leadership', 'Event Management', 'Problem Design', 'Budget Planning', 'Community Building'],
+    details: 'As the Competitive Programming Lead, I established ACL\'s competitive programming initiative from the ground up. I designed and directed a statewide tournament that attracted over 100 participants and established a platform used by 1,200+ students and adults globally.'
+  },
+  {
+    title: 'Website Developer',
+    company: 'AKKA Internship',
+    period: '2024 — 2025',
+    description: 'Designed and developed production-ready website during internship.',
+    responsibilities: [
+      'Collaborated with stakeholders to understand business requirements',
+      'Designed and implemented responsive UI/UX',
+      'Optimized site performance for production deployment',
+      'Integrated contact forms and analytics',
+      'Ensured cross-browser and mobile compatibility'
+    ],
+    skills: ['React', 'Responsive Design', 'UX/UI Design', 'Performance Optimization', 'Stakeholder Communication'],
+    details: 'During my internship at AKKA, I developed a professional website for the company. The project involved working with stakeholders to understand requirements, designing the UI/UX, and implementing a responsive, modern web application ready for production.'
+  },
+  {
+    title: 'Founder & Chapter Leader',
+    company: 'Hindu Swayamsevak Sangh',
+    period: 'Sept 2024 — Present',
+    description: 'Founder of county-wide chapter; managing community engagement and cultural outreach.',
+    responsibilities: [
+      'Founded and established HSS chapter at county level',
+      'Organized monthly community meetings and cultural programs',
+      'Coordinated with 12+ years of organizational leadership experience',
+      'Built chapter membership and engagement',
+      'Managed volunteer coordination and events'
+    ],
+    skills: ['Leadership', 'Community Building', 'Event Organization', 'Cultural Coordination', 'Team Management'],
+    details: 'As founder and leader of the county-wide HSS chapter, I\'ve built a vibrant community focused on cultural preservation and social engagement. This role leverages 12 years of accumulated leadership experience from prior programs.'
+  }
 ]
 
 export default function Experience() {
