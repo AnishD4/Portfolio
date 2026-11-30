@@ -15,12 +15,12 @@ const config: Config = {
         mono: 'var(--font-mono)',
       },
       colors: {
-        background: '#0D1117',
-        ember: '#FF6B35',
-        sky: '#4FC3F7',
-        jade: '#81C784',
-        highlight: '#FFD54F',
-        text: '#E8E6E1',
+        background: '#060a17',
+        ember: '#ff4655',
+        sky: '#7fa7ff',
+        jade: '#a9c1ff',
+        highlight: '#e3e9f6',
+        text: '#eef0f6',
         primary: {
           50: '#eff6ff',
           100: '#dbeafe',
@@ -38,7 +38,8 @@ const config: Config = {
       animation: {
         'fade-in': 'fadeIn 0.5s ease-out',
         'slide-up': 'slideUp 0.5s ease-out',
-        'bounce-slow': 'bounce 3s infinite',
+        marquee: 'marquee 60s linear infinite',
+        'marquee-reverse': 'marquee 70s linear infinite reverse',
         'pulse-ring': 'pulse-ring 1.2s ease-out infinite',
         'spin-chi': 'spin-chi 1.4s cubic-bezier(0.22, 1, 0.36, 1) infinite',
       },
@@ -50,6 +51,10 @@ const config: Config = {
         slideUp: {
           '0%': { opacity: '0', transform: 'translateY(20px)' },
           '100%': { opacity: '1', transform: 'translateY(0)' },
+        },
+        marquee: {
+          '0%': { transform: 'translateX(0)' },
+          '100%': { transform: 'translateX(-100%)' },
         },
         'pulse-ring': {
           '0%': { transform: 'scale(0.9)', opacity: '0.9' },

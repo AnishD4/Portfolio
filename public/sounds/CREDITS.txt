@@ -1,0 +1,6 @@
+UI sounds: UI SFX by Romain Simon — https://uisfx.com (github.com/romainsimon/uisfx), v0.4.0
+License: CC0 1.0 Universal (public domain) — see LICENSE-AUDIO.txt
+Files used (style/cue → file):
+  zen/hover → hover.mp3        soft/press → click.mp3        minimal/open → pop.mp3
+  minimal/toggle-on → toggle-on.mp3   minimal/toggle-off → toggle-off.mp3
+  zen/swipe → whoosh.mp3       zen/success → success.mp3     zen/error → error.mp3

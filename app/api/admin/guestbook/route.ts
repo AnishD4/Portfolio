@@ -1,28 +1,14 @@
-import { kv } from '@vercel/kv'
 import { NextRequest, NextResponse } from 'next/server'
-import { isValidToken } from '@/lib/auth'
+import { isAdmin } from '@/lib/adminAuth'
 import { getEntries } from '@/lib/guestbook'
 
 async function verifyAdmin(request: NextRequest): Promise<boolean> {
-  const sessionToken = request.cookies.get('admin_session')?.value
-  if (!sessionToken) return false
-
-  // First check if token follows the valid pattern
-  if (!isValidToken(sessionToken)) return false
-
-  try {
-    // Then verify it exists in KV and is valid
-    const session = await kv.get(`session:${sessionToken}`)
-    return !!session
-  } catch {
-    // If KV not configured, just check pattern (dev mode)
-    return isValidToken(sessionToken)
-  }
+  return isAdmin(request)
 }
 
 export async function GET(request: NextRequest) {
-  const isAdmin = await verifyAdmin(request)
-  if (!isAdmin) {
+  const admin = await verifyAdmin(request)
+  if (!admin) {
     return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 })
   }
 

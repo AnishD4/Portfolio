@@ -4,22 +4,53 @@ A modern, production-ready personal portfolio website built with Next.js, React,
 
 ## Features
 
-- 🎨 **Modern Design** - Clean, responsive UI with smooth animations
-- 🌙 **Dark/Light Mode** - Theme toggle with system preference detection and localStorage persistence
-- 🎆 **Interactive Profile Photo** - Click the profile image for a fireworks celebration (respects `prefers-reduced-motion`)
-- 📝 **Guestbook** - Visitors can sign the guestbook with name, email, and optional message
-- 🔐 **Admin Dashboard** - Password-protected admin page to view and download guestbook entries
-- ♿ **Accessible** - ARIA labels, keyboard navigation, good contrast, and reduced-motion support
-- ⚡ **Optimized** - Next.js Image optimization, Tailwind CSS purging, minimal JS
+- 🫧 **Liquid glass UI**: a dependency-free `LiquidGlass` component (SVG displacement refraction with rainbow fringing) on the nav, buttons, modals and the project-filter lens. Safari and Firefox get frosted glass instead.
+- 🌀 **Scroll-reactive spiral background**: a custom WebGL shader whose logarithmic spiral winds as you scroll, tightens into a vortex when you scroll fast, and drifts color section by section. It renders at half resolution, adds reeded glass over the hero, and uses dither and grain to avoid banding.
+- 🎢 **Scroll choreography**:
+  - The Projects gallery pins and slides sideways with 3D card tilt.
+  - Achievements sit on a cylinder carousel that rotates with scroll.
+  - About text lights up word by word as you read.
+  - Glass bubbles orbit on a spiral; headings and images move with parallax; sections unmask with clip-path reveals.
+- ✨ **Interaction**: a fluid-ink cursor, letters of the name that scatter from the cursor, glass droplets with gravity on empty clicks, magnetic buttons, spotlight card borders, and decode/scramble and shimmer text.
+- 🧊 **3D hero**: a React Three Fiber glass knot that corkscrews away as you scroll.
+- 🔊 **UI sounds**: CC0 sounds from [UI SFX](https://uisfx.com). Off by default; the header toggle turns them on.
+- 🔎 **SEO**:
+  - Unique titles, descriptions and canonicals; one H1 per page; a generated Open Graph and Twitter image.
+  - Person, Organization, WebSite and Breadcrumb structured data, plus visible breadcrumbs.
+  - `robots.txt`, `sitemap.xml`, a custom 404 page, 301 short links (`/resume`, `/linkedin`, `/github`, `/contact`, …) and a privacy policy.
+  - Optional Google Analytics 4 and Search Console verification.
+- ✉️ **Working contact form**: `/api/contact` with validation, a honeypot and rate limiting. It sends through Resend, or falls back to FormSubmit.
+- ♿ **Accessibility**: `prefers-reduced-motion` turns off every effect, there's a skip link, focus rings throughout, and animated text is still read correctly by screen readers.
 
 ## Tech Stack
 
-- **Framework**: Next.js 15 (App Router)
-- **Language**: TypeScript
-- **Styling**: Tailwind CSS
-- **Storage**: Vercel KV (Redis)
-- **Animations**: canvas-confetti
-- **Deployment**: Vercel
+- **Framework**: Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS
+- **3D / shaders**: three.js, React Three Fiber 9, drei 10, a hand-written GLSL background, @paper-design/shaders-react (liquid-metal logo)
+- **Motion**: framer-motion, Lenis
+- **Type**: Clash Display and Satoshi ([Fontshare](https://www.fontshare.com), ITF Free Font License), JetBrains Mono
+
+## Environment variables
+
+Copy `.env.example` to `.env.local`. Everything is optional:
+
+| Variable | Purpose |
+|---|---|
+| `NEXT_PUBLIC_SITE_URL` | Canonical domain, used for canonicals, the sitemap and Open Graph |
+| `RESEND_API_KEY` / `CONTACT_FROM` / `CONTACT_TO` | Contact-form delivery. Without a Resend key, FormSubmit is used and the first message sends a one-time activation email to `CONTACT_TO` |
+| `NEXT_PUBLIC_GA_ID` | Google Analytics 4 measurement ID (`G-…`) |
+| `NEXT_PUBLIC_GSC_VERIFICATION` | Google Search Console HTML-tag verification value |
+
+## Fonts
+
+The Fontshare license allows self-hosting but **forbids redistributing the font files**. They are therefore gitignored and downloaded by `scripts/fetch-fonts.mjs`, which runs automatically before `dev` and `build`.
+
+## Credits
+
+- UI sounds: [UI SFX](https://uisfx.com) by Romain Simon, CC0. See `public/sounds/CREDITS.txt`.
+- Fluid solver adapted from [PavelDoGreat/WebGL-Fluid-Simulation](https://github.com/PavelDoGreat/WebGL-Fluid-Simulation) (MIT).
+- Liquid-glass technique informed by [rdev/liquid-glass-react](https://github.com/rdev/liquid-glass-react) (MIT), [shuding/liquid-glass](https://github.com/shuding/liquid-glass) (MIT) and [kube.io](https://kube.io/blog/liquid-glass-css-svg/).
+- Text-effect patterns inspired by [Spell UI](https://github.com/xxtomm/spell-ui) (MIT). The implementations here are original.
+- [Paper Shaders](https://github.com/paper-design/shaders) (Apache-2.0)
 
 ## Getting Started
 
@@ -68,16 +99,6 @@ npm run dev
 npm run build
 npm start
 ```
-
-## Environment Variables
-
-| Variable | Description | Required |
-|----------|-------------|----------|
-| `ADMIN_PASSWORD` | Password to access the admin dashboard | Yes (for admin features) |
-| `KV_URL` | Vercel KV connection URL | Yes (for production) |
-| `KV_REST_API_URL` | Vercel KV REST API URL | Yes (for production) |
-| `KV_REST_API_TOKEN` | Vercel KV REST API token | Yes (for production) |
-| `KV_REST_API_READ_ONLY_TOKEN` | Vercel KV read-only token | Yes (for production) |
 
 ## Deploying to Vercel
 
@@ -174,5 +195,6 @@ MIT License - feel free to use this as a template for your own portfolio!
 
 **Atharv Amey Dhore**
 - Email: anish.dhore@gmail.com
+- LinkedIn: [atharv-dhore](https://www.linkedin.com/in/atharv-dhore/)
 - GitHub: [@AnishD4](https://github.com/AnishD4)
 

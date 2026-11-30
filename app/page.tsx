@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import Hero from '@/components/sections/Hero'
 import About from '@/components/sections/About'
 import Education from '@/components/sections/Education'
@@ -8,6 +9,14 @@ import Research from '@/components/sections/Research'
 import Activities from '@/components/sections/Activities'
 import Honors from '@/components/sections/Honors'
 import Contact from '@/components/sections/Contact'
+import JsonLd from '@/components/seo/JsonLd'
+import { SITE, breadcrumbJsonLd } from '@/lib/site'
+
+export const metadata: Metadata = {
+  title: { absolute: SITE.title },
+  description: SITE.description,
+  alternates: { canonical: '/' },
+}
 
 export default function Home() {
   return (
@@ -22,6 +31,7 @@ export default function Home() {
       <Activities />
       <Honors />
       <Contact />
+      <JsonLd data={breadcrumbJsonLd([{ name: 'Home', path: '/' }])} />
     </>
   )
 }

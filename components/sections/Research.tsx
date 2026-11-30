@@ -1,55 +1,68 @@
 'use client'
 
+import { FileText, Microscope } from 'lucide-react'
+import SectionHeading from '@/components/ui/SectionHeading'
+import Reveal from '@/components/ui/Reveal'
+
+const METRICS = [
+  { label: 'Referenced studies', value: '14+' },
+  { label: 'Pathways analyzed', value: '3' },
+  { label: 'Targets identified', value: '2' },
+]
+
 export default function Research() {
   return (
-    <section id="research" className="py-16 bg-white dark:bg-gray-800">
-      <div className="max-w-5xl mx-auto px-4">
-        <h2 className="text-3xl font-bold text-center mb-8">Published Research</h2>
+    <section id="research" className="section-container">
+      <SectionHeading index="06" eyebrow="Research" title="Published research." />
 
-        <div className="bg-white dark:bg-gray-900/60 border border-gray-200 dark:border-gray-700 rounded-2xl p-6 shadow-lg">
-          <p className="text-xs uppercase tracking-[0.3em] text-gray-500 dark:text-gray-400">
-            Journal of Computational Biomedicine
+      <div className="grid gap-5 lg:grid-cols-3">
+        <Reveal clip className="glass-card relative overflow-hidden p-8 md:p-10 lg:col-span-2">
+          <div
+            aria-hidden
+            data-parallax="-0.35"
+            className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-[radial-gradient(circle,rgba(127,167,255,0.35),transparent_65%)]"
+          />
+          <p className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.25em] text-[#7fa7ff]">
+            <FileText className="h-3.5 w-3.5" /> Journal of Computational Biomedicine
           </p>
-          <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">
-            Atharv Dhore · 2025 · Independent Research
-          </p>
-          <h3 className="mt-4 text-xl font-semibold text-gray-900 dark:text-white">
+          <p className="mt-2 text-sm text-white/50">Atharv Dhore · 2025 · Independent Research</p>
+          <h3 className="mt-5 font-display text-2xl font-bold leading-snug text-white md:text-3xl">
             Angiopoietin-1-Based Therapeutic Strategy to Counteract Hantavirus-Induced Vascular Permeability
           </h3>
-          <p className="mt-4 text-gray-700 dark:text-gray-300">
-            This paper proposes targeting the Ang-1/Tie2 signaling pathway to restore endothelial
-            barrier function in hantavirus patients. The analysis highlights VEGF-mediated permeability,
-            glycocalyx degradation, and bradykinin pathway involvement as key drivers of leakage, then
-            evaluates how Ang-1 therapy could stabilize Tie2 activation and reduce vascular leakage.
+          <p className="mt-5 leading-relaxed text-white/65">
+            This paper proposes targeting the Ang-1/Tie2 signaling pathway to restore endothelial barrier function in
+            hantavirus patients. The analysis highlights VEGF-mediated permeability, glycocalyx degradation, and bradykinin
+            pathway involvement as key drivers of leakage, then evaluates how Ang-1 therapy could stabilize Tie2 activation
+            and reduce vascular leakage.
           </p>
-          <div className="mt-6 grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="rounded-xl border border-gray-200 dark:border-gray-700 p-4">
-              <p className="text-xs uppercase tracking-[0.2em] text-gray-500 dark:text-gray-400">Referenced Studies</p>
-              <p className="mt-2 text-2xl font-semibold text-gray-900 dark:text-white">14+</p>
-            </div>
-            <div className="rounded-xl border border-gray-200 dark:border-gray-700 p-4">
-              <p className="text-xs uppercase tracking-[0.2em] text-gray-500 dark:text-gray-400">Pathways Analyzed</p>
-              <p className="mt-2 text-2xl font-semibold text-gray-900 dark:text-white">3</p>
-            </div>
-            <div className="rounded-xl border border-gray-200 dark:border-gray-700 p-4">
-              <p className="text-xs uppercase tracking-[0.2em] text-gray-500 dark:text-gray-400">Targets Identified</p>
-              <p className="mt-2 text-2xl font-semibold text-gray-900 dark:text-white">2</p>
-            </div>
+          <div className="mt-8 grid grid-cols-3 gap-3">
+            {METRICS.map((m) => (
+              <div key={m.label} className="rounded-2xl bg-white/[0.05] p-4 shadow-[inset_1px_1px_0_rgba(255,255,255,0.12)]">
+                <p className="font-display text-3xl font-bold text-white">{m.value}</p>
+                <p className="mt-1 text-xs text-white/50">{m.label}</p>
+              </div>
+            ))}
           </div>
-          <p className="mt-6 text-xs text-gray-500 dark:text-gray-400">
+          <p className="mt-6 text-xs text-white/40">
             Peer review pending; internal scoring indicates strong clarity and actionable therapy design.
           </p>
-        </div>
+        </Reveal>
 
-        <div className="mt-8 bg-white dark:bg-gray-900/60 border border-gray-200 dark:border-gray-700 rounded-2xl p-6 shadow-lg">
-          <h4 className="text-lg font-semibold text-gray-900 dark:text-white">Computational Biology Deep Learning</h4>
-          <p className="mt-3 text-gray-700 dark:text-gray-300">
-            Cancer protein inhibitor prediction using a deep learning model with 526K+ parameters.
-            Focused on reducing experimental screening time through high-accuracy virtual screening.
+        <Reveal clip delay={0.1} className="glass-card flex flex-col p-8">
+          <span className="grid h-12 w-12 place-items-center rounded-2xl bg-[#ff4655]/15 text-[#ff4655] shadow-[inset_1px_1px_0_rgba(255,70,85,0.4)]">
+            <Microscope className="h-6 w-6" />
+          </span>
+          <h4 className="mt-6 font-display text-xl font-bold text-white">Computational Biology Deep Learning</h4>
+          <p className="mt-3 leading-relaxed text-white/65">
+            Cancer protein inhibitor prediction using a deep learning model with 526K+ parameters. Focused on reducing
+            experimental screening time through high-accuracy virtual screening.
           </p>
-        </div>
+          <div className="mt-auto flex flex-wrap gap-2 pt-6">
+            <span className="chip">526K+ params</span>
+            <span className="chip">~97% accuracy</span>
+          </div>
+        </Reveal>
       </div>
     </section>
   )
 }
-

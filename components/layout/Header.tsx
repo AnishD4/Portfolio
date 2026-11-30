@@ -1,170 +1,190 @@
 'use client'
 
 import Link from 'next/link'
-import { useTheme } from '@/components/ThemeProvider'
-import { useEffect, useMemo, useState } from 'react'
-import { Volume2, VolumeX } from 'lucide-react'
+import dynamic from 'next/dynamic'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { AnimatePresence, motion } from 'framer-motion'
+import { Menu, Volume2, VolumeX, X } from 'lucide-react'
+import LiquidGlass from '@/components/ui/LiquidGlass'
+import WebGLSafe from '@/components/visuals/WebGLSafe'
+import { isSoundEnabled, play, setSoundEnabled, subscribeSound } from '@/lib/sound'
+import { SECRET_EVENT } from '@/components/ui/KonamiCode'
+
+const LogoFallback = () => (
+  // eslint-disable-next-line @next/next/no-img-element
+  <img src="/icon.svg" alt="" width={30} height={30} className="h-[30px] w-[30px] rounded-lg" />
+)
+const LiquidLogo = dynamic(() => import('@/components/visuals/LiquidLogo'), { ssr: false, loading: LogoFallback })
 
 const navLinks = [
-  { href: '/#hero', label: 'Home' },
   { href: '/#about', label: 'About' },
-  { href: '/#education', label: 'Education' },
   { href: '/#skills', label: 'Skills' },
   { href: '/#experience', label: 'Experience' },
   { href: '/#projects', label: 'Projects' },
-  { href: '/#activities', label: 'Activities' },
+  { href: '/#research', label: 'Research' },
   { href: '/#honors', label: 'Honors' },
   { href: '/#contact', label: 'Contact' },
 ]
+const mobileExtra = [
+  { href: '/#education', label: 'Education' },
+  { href: '/#activities', label: 'Activities' },
+]
 
 export default function Header() {
-  const { theme, toggleTheme } = useTheme()
   const [mobileOpen, setMobileOpen] = useState(false)
-  const [scrollProgress, setScrollProgress] = useState(0)
+  const [progress, setProgress] = useState(0)
   const [activeId, setActiveId] = useState<string | null>(null)
-  const [soundEnabled, setSoundEnabled] = useState(false)
+  const [sound, setSound] = useState(false)
+  const [scrolled, setScrolled] = useState(false)
 
-  const sectionIds = useMemo(() => navLinks.map((link) => link.href.replace('/#', '')), [])
+  const ids = useMemo(() => [...navLinks, ...mobileExtra].map((l) => l.href.slice(2)), [])
+
+  useEffect(() => {
+    setSound(isSoundEnabled())
+    return subscribeSound(setSound)
+  }, [])
 
   useEffect(() => {
     const onScroll = () => {
-      const scrollTop = window.scrollY
-      const docHeight = document.documentElement.scrollHeight - window.innerHeight
-      const progress = docHeight > 0 ? (scrollTop / docHeight) * 100 : 0
-      setScrollProgress(progress)
+      const max = document.documentElement.scrollHeight - window.innerHeight
+      setProgress(max > 0 ? window.scrollY / max : 0)
+      setScrolled(window.scrollY > 24)
     }
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            setActiveId(entry.target.id)
-          }
-        })
-      },
-      { rootMargin: '-40% 0px -50% 0px', threshold: 0.1 }
+    const io = new IntersectionObserver(
+      (entries) => entries.forEach((e) => e.isIntersecting && setActiveId(e.target.id)),
+      { rootMargin: '-45% 0px -50% 0px' }
     )
-
-    sectionIds.forEach((id) => {
+    ids.forEach((id) => {
       const el = document.getElementById(id)
-      if (el) observer.observe(el)
+      if (el) io.observe(el)
     })
-
     window.addEventListener('scroll', onScroll, { passive: true })
     onScroll()
-
     return () => {
       window.removeEventListener('scroll', onScroll)
-      observer.disconnect()
+      io.disconnect()
     }
-  }, [sectionIds])
+  }, [ids])
 
-  useEffect(() => {
-    const stored = window.localStorage.getItem('sound-enabled')
-    if (stored) setSoundEnabled(stored === 'true')
-  }, [])
+  // Easter egg: click/tap the logo 3× quickly → the secret CTF (same as the Konami code)
+  const taps = useRef<number[]>([])
+  const onLogoTap = (e: React.MouseEvent) => {
+    const now = Date.now()
+    taps.current = [...taps.current.filter((t) => now - t < 1200), now]
+    if (taps.current.length >= 3) {
+      e.preventDefault()
+      taps.current = []
+      window.dispatchEvent(new Event(SECRET_EVENT))
+    }
+  }
 
   const toggleSound = () => {
-    setSoundEnabled((prev) => {
-      const next = !prev
-      window.localStorage.setItem('sound-enabled', String(next))
-      return next
-    })
+    if (sound) {
+      play('toggle-off')
+      setSoundEnabled(false)
+    } else {
+      setSoundEnabled(true) // plays toggle-on once buffers are ready
+    }
   }
 
   return (
-    <header className="sticky top-0 z-50 bg-white/80 dark:bg-gray-900/80 backdrop-blur-md border-b border-gray-200 dark:border-gray-700">
-      <div className="absolute top-0 left-0 h-px bg-[#FF6B35]" style={{ width: `${scrollProgress}%` }} />
-      <div className="max-w-6xl mx-auto px-4">
-        <div className="flex items-center justify-between h-16">
-          {/* Logo */}
-          <div className="flex items-center gap-3 group">
-            <Link href="/" className="font-bold text-xl text-indigo-600 dark:text-indigo-400">
-              Atharv Dhore
-            </Link>
-            <kbd className="hidden group-hover:inline-flex text-[10px] px-2 py-1 rounded border border-gray-200 dark:border-gray-700 text-gray-500 dark:text-gray-400">
-              Up Up Down Down Left Right Left Right B A
-            </kbd>
-          </div>
+    <header className="pointer-events-none fixed inset-x-0 top-0 z-50 flex justify-center px-3 pt-3 sm:pt-4">
+      <LiquidGlass
+        as="div"
+        radius={999}
+        strength={-70}
+        tint={scrolled ? 0.1 : 0.06}
+        className="pointer-events-auto flex w-full max-w-5xl items-center justify-between gap-2 py-2 pl-3 pr-2 transition-[background] sm:pl-4"
+      >
+        <Link href="/" onClick={onLogoTap} className="group flex items-center gap-2.5" aria-label="Atharv Dhore — home">
+          <WebGLSafe fallback={<LogoFallback />}>
+            <LiquidLogo size={30} />
+          </WebGLSafe>
+          <span className="font-display text-sm font-semibold tracking-tight text-white sm:text-base">Atharv Dhore</span>
+          <kbd className="hidden rounded-md border border-white/15 px-1.5 py-0.5 font-mono text-[9px] text-white/50 xl:group-hover:inline">
+            click 3× · or type &quot;hack&quot;
+          </kbd>
+        </Link>
 
-          {/* Desktop Nav */}
-          <nav className="hidden md:flex items-center space-x-6" aria-label="Main navigation">
-            {navLinks.map((link) => {
-              const id = link.href.replace('/#', '')
-              const active = activeId === id
-              return (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  className={`nav-link text-sm ${active ? 'font-semibold text-indigo-600 dark:text-indigo-300' : 'text-gray-600 dark:text-gray-300'}`}
-                >
-                  {link.label}
-                </Link>
-              )
-            })}
-          </nav>
-
-          {/* Theme Toggle + Sound + Mobile Menu Button */}
-          <div className="flex items-center space-x-3">
-            <button
-              onClick={toggleSound}
-              aria-label={soundEnabled ? 'Disable sound effects' : 'Enable sound effects'}
-              className="p-2 rounded-lg bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
-            >
-              {soundEnabled ? <Volume2 className="w-5 h-5" /> : <VolumeX className="w-5 h-5" />}
-            </button>
-            <button
-              onClick={toggleTheme}
-              aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
-              className="p-2 rounded-lg bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
-            >
-              {theme === 'light' ? (
-                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
-                </svg>
-              ) : (
-                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
-                </svg>
-              )}
-            </button>
-
-            {/* Mobile menu button */}
-            <button
-              onClick={() => setMobileOpen(!mobileOpen)}
-              className="md:hidden p-2 rounded-lg bg-gray-100 dark:bg-gray-800"
-              aria-label="Toggle menu"
-              aria-expanded={mobileOpen}
-            >
-              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                {mobileOpen ? (
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                ) : (
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+        <nav className="hidden items-center gap-0.5 lg:flex" aria-label="Main navigation">
+          {navLinks.map((link) => {
+            const active = activeId === link.href.slice(2)
+            return (
+              <a
+                key={link.href}
+                href={link.href}
+                aria-current={active ? 'true' : undefined}
+                className={`relative rounded-full px-3.5 py-1.5 text-sm transition-colors ${
+                  active ? 'text-white' : 'text-white/60 hover:text-white'
+                }`}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="nav-bubble"
+                    className="absolute inset-0 -z-10 rounded-full bg-white/[0.12] shadow-[inset_1px_1px_0_rgba(255,255,255,0.35),inset_-1px_-1px_0_rgba(255,255,255,0.08)]"
+                    transition={{ type: 'spring', stiffness: 380, damping: 30, mass: 0.8 }}
+                  />
                 )}
-              </svg>
-            </button>
-          </div>
+                {link.label}
+              </a>
+            )
+          })}
+        </nav>
+
+        <div className="flex items-center gap-1.5">
+          <button
+            onClick={toggleSound}
+            aria-pressed={sound}
+            aria-label={sound ? 'Turn sound effects off' : 'Turn sound effects on'}
+            data-sound="off"
+            className="liquid-press grid h-9 w-9 place-items-center rounded-full text-white/80 transition-colors hover:bg-white/10 hover:text-white"
+          >
+            {sound ? <Volume2 className="h-[18px] w-[18px]" /> : <VolumeX className="h-[18px] w-[18px]" />}
+          </button>
+          <button
+            onClick={() => setMobileOpen((o) => !o)}
+            className="liquid-press grid h-9 w-9 place-items-center rounded-full text-white/80 hover:bg-white/10 lg:hidden"
+            aria-label="Toggle menu"
+            aria-expanded={mobileOpen}
+          >
+            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
         </div>
 
-        {/* Mobile Nav */}
+        {/* scroll progress, riding the bottom rim of the glass */}
+        <span
+          aria-hidden
+          className="pointer-events-none absolute bottom-0 left-6 right-6 h-px origin-left bg-gradient-to-r from-[#e3e9f6] via-[#ff4655] to-[#7fa7ff]"
+          style={{ transform: `scaleX(${progress})` }}
+        />
+      </LiquidGlass>
+
+      <AnimatePresence>
         {mobileOpen && (
-          <nav className="md:hidden py-4 border-t border-gray-200 dark:border-gray-700" aria-label="Mobile navigation">
-            <div className="flex flex-col space-y-3">
-              {navLinks.map((link) => (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  onClick={() => setMobileOpen(false)}
-                  className="text-gray-600 dark:text-gray-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
-                >
-                  {link.label}
-                </Link>
-              ))}
-            </div>
-          </nav>
+          <motion.div
+            initial={{ opacity: 0, y: -8, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -8, scale: 0.98 }}
+            transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+            className="pointer-events-auto absolute inset-x-3 top-[4.25rem] lg:hidden"
+          >
+            <LiquidGlass radius={28} tint={0.12} blur={6} className="p-2">
+              <nav className="grid grid-cols-2 gap-1" aria-label="Mobile navigation">
+                {[...navLinks, ...mobileExtra].map((link) => (
+                  <a
+                    key={link.href}
+                    href={link.href}
+                    onClick={() => setMobileOpen(false)}
+                    className="rounded-2xl px-4 py-3 text-sm text-white/80 transition-colors hover:bg-white/10 hover:text-white"
+                  >
+                    {link.label}
+                  </a>
+                ))}
+              </nav>
+            </LiquidGlass>
+          </motion.div>
         )}
-      </div>
+      </AnimatePresence>
     </header>
   )
 }

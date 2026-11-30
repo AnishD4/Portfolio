@@ -1,46 +1,31 @@
-import { kv } from '@vercel/kv'
 import { NextRequest, NextResponse } from 'next/server'
-import { generateSecureToken } from '@/lib/auth'
+import { SESSION_COOKIE, SESSION_MAX_AGE, checkPassword, cookieOptions, createSession } from '@/lib/adminAuth'
+
+export const runtime = 'nodejs'
+
+// brute-force brake: 10 attempts / IP / 15 min (per server instance)
+const tries = new Map<string, number[]>()
+function limited(ip: string) {
+  const now = Date.now()
+  const recent = (tries.get(ip) || []).filter((t) => now - t < 15 * 60 * 1000)
+  recent.push(now)
+  tries.set(ip, recent)
+  if (tries.size > 5000) tries.clear()
+  return recent.length > 10
+}
 
 export async function POST(request: NextRequest) {
+  let password: unknown
   try {
-    const body = await request.json()
-    const { password } = body
-
-    const adminPassword = process.env.ADMIN_PASSWORD
-
-    if (!adminPassword) {
-      return NextResponse.json({ success: false, error: 'Admin not configured' }, { status: 500 })
-    }
-
-    if (password !== adminPassword) {
-      return NextResponse.json({ success: false, error: 'Invalid password' }, { status: 401 })
-    }
-
-    // Generate secure session token with pattern
-    const sessionToken = generateSecureToken()
-
-    // Try to store session in KV, but don't fail if KV is unavailable
-    try {
-      await kv.set(`session:${sessionToken}`, { createdAt: Date.now(), valid: true }, { ex: 60 * 60 * 24 * 7 })
-    } catch {
-      // KV not available, session will be validated by pattern only
-      console.warn('KV not configured, using cookie-only session')
-    }
-
-    const response = NextResponse.json({ success: true })
-
-    response.cookies.set('admin_session', sessionToken, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'strict',
-      maxAge: 60 * 60 * 24 * 7, // 7 days
-      path: '/',
-    })
-
-    return response
-  } catch (error) {
-    console.error('Admin login error:', error)
-    return NextResponse.json({ success: false, error: 'Internal server error' }, { status: 500 })
+    password = ((await request.json()) as { password?: unknown }).password
+  } catch {
+    return NextResponse.json({ success: false, error: 'Invalid request' }, { status: 400 })
   }
+  const ip = (request.headers.get('x-forwarded-for') || '').split(',')[0].trim() || 'local'
+  if (limited(ip)) return NextResponse.json({ success: false, error: 'Too many attempts — try again later' }, { status: 429 })
+  if (!checkPassword(password)) return NextResponse.json({ success: false, error: 'Invalid password' }, { status: 401 })
+
+  const response = NextResponse.json({ success: true })
+  response.cookies.set(SESSION_COOKIE, createSession(), { ...cookieOptions, maxAge: SESSION_MAX_AGE })
+  return response
 }

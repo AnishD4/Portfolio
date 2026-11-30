@@ -30,3 +30,11 @@ Thumbs.db
 # TypeScript
 *.tsbuildinfo
 next-env.d.ts
+
+# Fontshare fonts — license forbids redistribution; fetched by scripts/fetch-fonts.mjs
+app/fonts/*.woff2
+
+# personal journal (local storage when no database is connected)
+/data/journal.json
+/data/*.tmp
+/data/.server-secret

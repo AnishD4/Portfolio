@@ -2,25 +2,46 @@
 
 import { useEffect } from 'react'
 import Lenis from 'lenis'
+import { writeScroll } from '@/lib/scroll'
 
 export default function SmoothScroll({ children }: { children: React.ReactNode }) {
   useEffect(() => {
-    const lenis = new Lenis({
-      duration: 1.2,
-      easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-      smoothWheel: true,
-    })
+    const native = () => writeScroll(window.scrollY)
 
-    function raf(time: number) {
-      lenis.raf(time)
-      requestAnimationFrame(raf)
+    // Reduced motion / touch: native scrolling, still feed the scroll store
+    if (
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+      window.matchMedia('(pointer: coarse)').matches
+    ) {
+      window.addEventListener('scroll', native, { passive: true })
+      native()
+      return () => window.removeEventListener('scroll', native)
     }
 
-    requestAnimationFrame(raf)
+    // lerp (not duration) keeps the wheel responsive — it never "lags behind" a fast flick
+    const lenis = new Lenis({ lerp: 0.14, smoothWheel: true, wheelMultiplier: 1.05, anchors: { offset: -80 } })
+    lenis.on('scroll', (l: Lenis) => writeScroll(l.scroll, l.velocity))
 
-    return () => lenis.destroy()
+    let frame = 0
+    const raf = (time: number) => {
+      lenis.raf(time)
+      frame = requestAnimationFrame(raf)
+    }
+    frame = requestAnimationFrame(raf)
+
+    // Pause scrolling while a modal is open (modals set data-lock on <html>)
+    const mo = new MutationObserver(() => {
+      if (document.documentElement.dataset.lock) lenis.stop()
+      else lenis.start()
+    })
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-lock'] })
+
+    return () => {
+      cancelAnimationFrame(frame)
+      mo.disconnect()
+      lenis.destroy()
+    }
   }, [])
 
   return <>{children}</>
 }
-

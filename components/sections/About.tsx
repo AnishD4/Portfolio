@@ -1,68 +1,71 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import SectionHeading from '@/components/ui/SectionHeading'
+import Reveal from '@/components/ui/Reveal'
+import { ScrollWords } from '@/components/ui/KineticText'
 
 export default function About() {
   const [showTooltip, setShowTooltip] = useState(false)
   const timerRef = useRef<number | null>(null)
 
-  useEffect(() => () => {
-    if (timerRef.current) window.clearTimeout(timerRef.current)
-  }, [])
+  useEffect(
+    () => () => {
+      if (timerRef.current) window.clearTimeout(timerRef.current)
+    },
+    []
+  )
 
-  const handleGpaEnter = () => {
-    timerRef.current = window.setTimeout(() => setShowTooltip(true), 3000)
-  }
-
-  const handleGpaLeave = () => {
-    if (timerRef.current) window.clearTimeout(timerRef.current)
-    setShowTooltip(false)
-  }
+  const cards = [
+    { label: 'GPA', value: '4.0', note: 'Lightridge High School', gpa: true, accent: '#e3e9f6' },
+    { label: 'Experience', value: '4+ yrs', note: 'Hands-on CS and AI work', accent: '#7fa7ff' },
+    { label: 'Graduation', value: '2028', note: 'Expected graduation', accent: '#a9c1ff' },
+  ]
 
   return (
-    <section id="about" className="py-16 bg-white dark:bg-gray-800">
-      <div className="max-w-5xl mx-auto px-4">
-        <h2 className="text-3xl font-bold text-center mb-8">About</h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="rounded-2xl border border-gray-200 dark:border-gray-700 p-6 bg-white dark:bg-gray-900/50">
-            <p className="text-xs uppercase tracking-[0.2em] text-gray-500 dark:text-gray-400">GPA</p>
-            <div className="relative">
+    <section id="about" className="section-container">
+      <SectionHeading index="01" eyebrow="About" title="About me." />
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
+        <Reveal className="glass-card p-8 lg:col-span-3">
+          <ScrollWords
+            className="font-display text-xl font-medium leading-snug text-white md:text-[1.7rem]"
+            text="Atharv Dhore is a high school student in Northern Virginia focused on AI research, cybersecurity, and computational biology. He builds systems that move from experimentation to practical outcomes, while maintaining a 4.0 GPA and leading academic and competitive teams."
+          />
+          <p className="mt-5 text-white/55">
+            When he is not debugging models, he is training for track and field or advancing martial arts training.
+          </p>
+        </Reveal>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 lg:col-span-2 lg:grid-cols-1">
+          {cards.map((c, i) => (
+            <Reveal key={c.label} delay={0.08 * i} className="glass-card relative flex items-center justify-between p-6">
+              <div>
+                <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-white/45">{c.label}</p>
+                <p className="mt-1 text-sm text-white/55">{c.note}</p>
+              </div>
               <p
-                className="mt-3 text-2xl font-semibold text-gray-900 dark:text-white"
-                onMouseEnter={handleGpaEnter}
-                onMouseLeave={handleGpaLeave}
+                className="font-display text-4xl font-bold"
+                style={{ color: c.accent }}
+                onMouseEnter={c.gpa ? () => (timerRef.current = window.setTimeout(() => setShowTooltip(true), 3000)) : undefined}
+                onMouseLeave={
+                  c.gpa
+                    ? () => {
+                        if (timerRef.current) window.clearTimeout(timerRef.current)
+                        setShowTooltip(false)
+                      }
+                    : undefined
+                }
               >
-                4.0 GPA
+                {c.value}
               </p>
-              {showTooltip && (
-                <span className="absolute left-0 top-full mt-2 text-xs text-gray-600 dark:text-gray-300 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-md px-2 py-1 shadow">
+              {c.gpa && showTooltip && (
+                <span className="absolute -top-3 right-4 rounded-full bg-white/15 px-3 py-1 text-xs text-white backdrop-blur-md">
                   That is rough, buddy.
                 </span>
               )}
-            </div>
-            <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">Lightridge High School</p>
-          </div>
-          <div className="rounded-2xl border border-gray-200 dark:border-gray-700 p-6 bg-white dark:bg-gray-900/50">
-            <p className="text-xs uppercase tracking-[0.2em] text-gray-500 dark:text-gray-400">Experience</p>
-            <p className="mt-3 text-2xl font-semibold text-gray-900 dark:text-white">4+ Years</p>
-            <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">Hands-on CS and AI work</p>
-          </div>
-          <div className="rounded-2xl border border-gray-200 dark:border-gray-700 p-6 bg-white dark:bg-gray-900/50">
-            <p className="text-xs uppercase tracking-[0.2em] text-gray-500 dark:text-gray-400">Graduation</p>
-            <p className="mt-3 text-2xl font-semibold text-gray-900 dark:text-white">2028</p>
-            <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">Expected graduation</p>
-          </div>
-        </div>
-
-        <div className="mt-8 text-gray-700 dark:text-gray-300 leading-relaxed">
-          <p>
-            Atharv Dhore is a high school student in Northern Virginia focused on AI research, cybersecurity,
-            and computational biology. He builds systems that move from experimentation to practical outcomes,
-            while maintaining a 4.0 GPA and leading academic and competitive teams.
-          </p>
-          <p className="mt-4">
-            When he is not debugging models, he is training for track and field or advancing martial arts training.
-          </p>
+            </Reveal>
+          ))}
         </div>
       </div>
     </section>

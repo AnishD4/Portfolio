@@ -1,28 +1,11 @@
-import { MetadataRoute } from 'next'
+import type { MetadataRoute } from 'next'
+import { SITE_URL } from '@/lib/site'
 
+// Only real, indexable URLs (fragments like /#projects are the same document to Google).
 export default function sitemap(): MetadataRoute.Sitemap {
+  const now = new Date()
   return [
-    {
-      url: 'https://portfolio-anishd4s-projects.vercel.app',
-      lastModified: new Date(),
-      changeFrequency: 'monthly',
-      priority: 1,
-    },
-    {
-      url: 'https://portfolio-anishd4s-projects.vercel.app/#projects',
-      lastModified: new Date(),
-      priority: 0.9,
-    },
-    {
-      url: 'https://portfolio-anishd4s-projects.vercel.app/#research',
-      lastModified: new Date(),
-      priority: 0.8,
-    },
-    {
-      url: 'https://portfolio-anishd4s-projects.vercel.app/#achievements',
-      lastModified: new Date(),
-      priority: 0.8,
-    },
+    { url: SITE_URL, lastModified: now, changeFrequency: 'monthly', priority: 1, images: [`${SITE_URL}/atharv-dhore.webp`] },
+    { url: `${SITE_URL}/privacy`, lastModified: now, changeFrequency: 'yearly', priority: 0.3 },
   ]
 }
-

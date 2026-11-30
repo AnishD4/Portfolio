@@ -1,5 +1,9 @@
 'use client'
 
+import { ArrowUpRight, Award, Cpu, Dumbbell, HeartHandshake, Trophy } from 'lucide-react'
+import SectionHeading from '@/components/ui/SectionHeading'
+import Reveal from '@/components/ui/Reveal'
+
 interface ActivityItem {
   text: string
   url?: string
@@ -70,46 +74,52 @@ const activities: ActivityGroup[] = [
   },
 ]
 
+const ICONS = [Trophy, Award, Cpu, HeartHandshake, Dumbbell]
+const ACCENTS = ['#7fa7ff', '#e3e9f6', '#a9c1ff', '#5d7cff', '#ff4655']
+
 export default function Activities() {
   return (
-    <section id="activities" className="py-16">
-      <div className="max-w-5xl mx-auto px-4">
-        <h2 className="text-3xl font-bold text-center mb-8">Activities & Leadership</h2>
+    <section id="activities" className="section-container">
+      <SectionHeading index="07" eyebrow="Activities" title="Activities & leadership." />
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {activities.map((group) => (
-            <div
-              key={group.category}
-              className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6"
-            >
-              <h3 className="text-lg font-semibold text-indigo-600 dark:text-indigo-400 mb-4">
+      <div className="columns-1 gap-5 md:columns-2 [&>*]:mb-5">
+        {activities.map((group, gi) => {
+          const Icon = ICONS[gi % ICONS.length]
+          const accent = ACCENTS[gi % ACCENTS.length]
+          return (
+            <Reveal key={group.category} clip delay={(gi % 2) * 0.06} className="glass-card break-inside-avoid p-6">
+              <h3 className="mb-4 flex items-center gap-3 font-semibold text-white">
+                <span
+                  className="grid h-9 w-9 place-items-center rounded-xl"
+                  style={{ background: `${accent}22`, color: accent, boxShadow: `inset 1px 1px 0 ${accent}55` }}
+                >
+                  <Icon className="h-[18px] w-[18px]" />
+                </span>
                 {group.category}
               </h3>
-              <ul className="space-y-2">
-                {group.items.map((item, idx) => (
-                  <li key={idx} className="flex items-start text-gray-700 dark:text-gray-300">
-                    <span className="text-indigo-500 mr-2 mt-1">-</span>
+              <ul className="space-y-2.5">
+                {group.items.map((item) => (
+                  <li key={item.text} className="flex items-start gap-3 text-sm text-white/70">
+                    <span className="mt-[7px] h-1 w-1 shrink-0 rounded-full" style={{ background: accent }} />
                     {item.url ? (
                       <a
                         href={item.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-sm hover:text-indigo-600 dark:hover:text-indigo-400 underline decoration-dotted underline-offset-2 inline-flex items-center gap-1"
+                        className="inline-flex items-center gap-1 underline decoration-white/20 underline-offset-4 transition-colors hover:text-white hover:decoration-white/60"
                       >
                         {item.text}
-                        <svg className="w-3 h-3 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                        </svg>
+                        <ArrowUpRight className="h-3 w-3 shrink-0" />
                       </a>
                     ) : (
-                      <span className="text-sm">{item.text}</span>
+                      <span>{item.text}</span>
                     )}
                   </li>
                 ))}
               </ul>
-            </div>
-          ))}
-        </div>
+            </Reveal>
+          )
+        })}
       </div>
     </section>
   )
