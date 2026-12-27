@@ -417,3 +417,53 @@ html.no-preload #preloader {
   from { transform: translateY(105%); }
   to { transform: translateY(0); }
 }
+
+/* WebGL layers fade in once they've loaded (see lib/useAfterLoad) */
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes fade-in-80 {
+  from { opacity: 0; }
+  to { opacity: 0.8; }
+}
+
+/* Hero intro, in CSS so it runs from first paint instead of waiting for JavaScript.
+   --intro pushes it back on first visits while the preloader is up (html.has-intro is set by the
+   inline preload script and never removed, so the timing can't shift mid-animation). */
+:root {
+  --intro: 0.05s;
+}
+html.has-intro {
+  --intro: 1s;
+}
+@keyframes intro-letter {
+  from { transform: translateY(110%) rotate(6deg); }
+  to { transform: none; }
+}
+@keyframes intro-fade {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes intro-pop {
+  from { transform: scale(0); }
+  to { transform: scale(1); }
+}
+.intro-letter,
+.intro-fade,
+.intro-pop {
+  animation-duration: 0.9s;
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  animation-fill-mode: both;
+  animation-delay: calc(var(--intro) + var(--d, 0s));
+}
+.intro-letter { animation-name: intro-letter; }
+.intro-fade { animation-name: intro-fade; animation-duration: 0.8s; }
+.intro-pop { animation-name: intro-pop; animation-duration: 0.6s; }
+@media (prefers-reduced-motion: reduce) {
+  .intro-letter,
+  .intro-fade,
+  .intro-pop {
+    animation: none;
+  }
+}

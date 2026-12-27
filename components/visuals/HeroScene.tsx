@@ -18,7 +18,8 @@ import * as THREE from 'three'
 import { scrollState } from '@/lib/scroll'
 import { SHAPES, SHAPE_COLORS, getShape, prebuildShapes } from '@/lib/particleShapes'
 
-const COUNT = 7000
+// fewer particles on phones: same look at that size, half the work
+const COUNT = typeof window !== 'undefined' && window.innerWidth < 768 ? 3500 : 7000
 const CAM_Z = 6.2
 const FOV = 40
 const PALETTE = Object.fromEntries(

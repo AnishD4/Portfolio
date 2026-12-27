@@ -4,13 +4,14 @@ import { useEffect, useState } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 
 /**
- * One drawn figure per project — a diagram of what the project actually does, not a stock image.
- * Strokes draw themselves in when the panel enters view.
+ * One figure per project, all in the same frame: a hairline plate, the image revealed by a wipe as it
+ * enters view, and mono captions underneath.
  */
 
 const STROKE = 'rgba(236,231,220,0.55)'
 const FAINT = 'rgba(236,231,220,0.16)'
 const ACCENT = '#e23a3f'
+const WIPE = [0.76, 0, 0.24, 1] as const
 
 function draw(reduced: boolean | null, delay = 0) {
   return {
@@ -19,78 +20,6 @@ function draw(reduced: boolean | null, delay = 0) {
     viewport: { once: true, margin: '0px -10% 0px -10%' },
     transition: { duration: 1.8, delay, ease: [0.65, 0, 0.35, 1] },
   } as const
-}
-
-/** 01 — a molecule docking into a binding pocket */
-function Molecule() {
-  const reduced = useReducedMotion()
-  const hex = (cx: number, cy: number, r: number) =>
-    Array.from({ length: 6 }, (_, i) => {
-      const a = (Math.PI / 3) * i + Math.PI / 6
-      return `${i ? 'L' : 'M'}${(cx + r * Math.cos(a)).toFixed(1)},${(cy + r * Math.sin(a)).toFixed(1)}`
-    }).join(' ') + 'Z'
-  const rings = [
-    [150, 170],
-    [202, 200],
-    [254, 170],
-    [202, 260],
-  ]
-  return (
-    <>
-      <motion.path d="M60,330 C60,250 120,230 120,300 S200,360 200,300 S280,240 280,300 S340,360 340,320" fill="none" stroke={FAINT} strokeWidth={1} strokeDasharray="3 5" {...draw(reduced, 0)} />
-      {rings.map(([x, y], i) => (
-        <motion.path key={i} d={hex(x, y, 30)} fill="none" stroke={STROKE} strokeWidth={1.2} {...draw(reduced, 0.2 + i * 0.15)} />
-      ))}
-      <motion.path d="M254,170 L300,140 L330,150 M150,170 L104,140 M202,260 L202,310" fill="none" stroke={STROKE} strokeWidth={1.2} {...draw(reduced, 0.9)} />
-      {[
-        [300, 140],
-        [330, 150],
-        [104, 140],
-        [202, 310],
-      ].map(([x, y], i) => (
-        <motion.circle key={i} cx={x} cy={y} r={4} fill={i === 3 ? ACCENT : 'none'} stroke={i === 3 ? ACCENT : STROKE} {...draw(reduced, 1.2 + i * 0.1)} />
-      ))}
-      <motion.circle cx={202} cy={318} r={22} fill="none" stroke={ACCENT} strokeWidth={1} strokeDasharray="2 4" {...draw(reduced, 1.6)} />
-    </>
-  )
-}
-
-/** 02 — segmentation contours over an X-ray, with the predicted mask */
-function Contours() {
-  const reduced = useReducedMotion()
-  const blob = (s: number, j: number) => {
-    const pts = Array.from({ length: 10 }, (_, i) => {
-      const a = (Math.PI * 2 * i) / 10
-      const r = s * (1 + 0.12 * Math.sin(a * 3 + j) + 0.06 * Math.cos(a * 5 + j * 2))
-      return [200 + r * Math.cos(a) * 1.25, 205 + r * Math.sin(a) * 0.8]
-    })
-    // closed Catmull-Rom → cubic Bézier
-    let d = `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`
-    for (let i = 0; i < pts.length; i++) {
-      const p0 = pts[(i - 1 + pts.length) % pts.length]
-      const p1 = pts[i]
-      const p2 = pts[(i + 1) % pts.length]
-      const p3 = pts[(i + 2) % pts.length]
-      d += ` C${(p1[0] + (p2[0] - p0[0]) / 6).toFixed(1)},${(p1[1] + (p2[1] - p0[1]) / 6).toFixed(1)} ${(p2[0] - (p3[0] - p1[0]) / 6).toFixed(1)},${(p2[1] - (p3[1] - p1[1]) / 6).toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`
-    }
-    return d + 'Z'
-  }
-  return (
-    <>
-      {[150, 125, 100, 76, 54].map((s, i) => (
-        <motion.path key={s} d={blob(s, i * 0.7)} fill="none" stroke={i === 2 ? ACCENT : i % 2 ? FAINT : STROKE} strokeWidth={i === 2 ? 1.6 : 1} {...draw(reduced, i * 0.18)} />
-      ))}
-      <motion.path
-        d={blob(100, 1.4)}
-        fill={ACCENT}
-        initial={reduced ? false : { opacity: 0 }}
-        whileInView={{ opacity: 0.12 }}
-        viewport={{ once: true }}
-        transition={{ duration: 1.2, delay: 1.4 }}
-      />
-      <motion.path d="M40,205 H360 M200,60 V350" stroke={FAINT} strokeWidth={1} strokeDasharray="2 6" {...draw(reduced, 0.4)} />
-    </>
-  )
 }
 
 /** 03 — facial landmarks matched to an emote */
@@ -121,51 +50,9 @@ function Landmarks() {
           transition={{ duration: 0.5, delay: 0.3 + i * 0.015 }}
         />
       ))}
-      <motion.rect x={70} y={95} width={260} height={235} fill="none" stroke={STROKE} strokeWidth={1} strokeDasharray="4 4" {...draw(reduced, 0.8)} />
-      <text x={70} y={86} fill={STROKE} fontSize={10} fontFamily="var(--font-mono)" letterSpacing={1}>
-        MATCH · LAUGH
-      </text>
     </>
   )
 }
-
-/** 04 — the 23 interactive features, as a build grid */
-function Grid() {
-  const reduced = useReducedMotion()
-  const cells = Array.from({ length: 24 }, (_, i) => i)
-  return (
-    <>
-      {cells.map((i) => {
-        const x = 70 + (i % 6) * 45
-        const y = 105 + Math.floor(i / 6) * 50
-        const on = i !== 17
-        const hot = i === 4 || i === 9 || i === 20
-        return (
-          <motion.rect
-            key={i}
-            x={x}
-            y={y}
-            width={36}
-            height={40}
-            fill={hot ? ACCENT : on ? 'rgba(236,231,220,0.08)' : 'none'}
-            stroke={on ? STROKE : FAINT}
-            strokeWidth={1}
-            strokeDasharray={on ? undefined : '3 3'}
-            initial={reduced ? false : { opacity: 0, y: y + 10 }}
-            whileInView={{ opacity: 1, y }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.7, delay: 0.2 + ((i * 7) % 24) * 0.04, ease: [0.16, 1, 0.3, 1] }}
-          />
-        )
-      })}
-      <text x={70} y={92} fill={STROKE} fontSize={10} fontFamily="var(--font-mono)" letterSpacing={1}>
-        23 / 24 SHIPPED
-      </text>
-    </>
-  )
-}
-
-const ART = [Molecule, Contours, Landmarks, Grid]
 
 /** 02 — the real result: a knee X-ray, the clinician's cartilage mask and the model's, cycling */
 const CARTILAGE = [
@@ -217,12 +104,119 @@ function Cartilage() {
   )
 }
 
-export default function ProjectArt({ index }: { index: number }) {
-  if (index % ART.length === 1) return <Cartilage />
-  const Art = ART[index % ART.length]
+/** An image that wipes up into its frame the first time it's seen. */
+function Reveal({ src, alt, className = '', fit = 'object-cover' }: { src: string; alt: string; className?: string; fit?: string }) {
+  const reduced = useReducedMotion()
   return (
-    <svg viewBox="0 0 400 400" className="h-full w-full" role="img" aria-hidden>
-      <Art />
-    </svg>
+    <motion.div
+      className={`relative overflow-hidden ${className}`}
+      initial={reduced ? false : { clipPath: 'inset(100% 0 0 0)' }}
+      whileInView={{ clipPath: 'inset(0% 0 0 0)' }}
+      viewport={{ once: true, margin: '0px -8% -10% -8%' }}
+      transition={{ duration: 1.1, ease: WIPE }}
+    >
+      <motion.img
+        src={src}
+        alt={alt}
+        loading="lazy"
+        decoding="async"
+        className={`h-full w-full ${fit}`}
+        initial={reduced ? false : { scale: 1.12 }}
+        whileInView={{ scale: 1 }}
+        viewport={{ once: true }}
+        transition={{ duration: 1.6, ease: [0.16, 1, 0.3, 1] }}
+      />
+    </motion.div>
   )
+}
+
+function Captions({ items }: { items: { label: string; note?: string; active?: boolean }[] }) {
+  return (
+    <figcaption className="mt-4 grid gap-3" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
+      {items.map((c) => (
+        <p key={c.label} className={`border-t pt-2 ${c.active ? 'border-paper text-paper' : 'border-rule text-paper-faint'}`}>
+          <span className="meta block text-[10px] !text-current">{c.label}</span>
+          {c.note && <span className="mt-0.5 block font-serif text-lg italic leading-tight">{c.note}</span>}
+        </p>
+      ))}
+    </figcaption>
+  )
+}
+
+/** 01 — the "fingerprint" the model reads for each molecule */
+function Fingerprint() {
+  return (
+    <figure className="flex h-full flex-col">
+      <Reveal
+        src="/work/fingerprint.webp"
+        alt="Illustration of a glowing fingerprint, standing in for a molecule's chemical fingerprint"
+        className="mx-auto aspect-square max-h-full min-h-0 max-w-full flex-1 border border-rule"
+      />
+      <Captions
+        items={[
+          { label: 'Molecule', note: 'fingerprint' },
+          { label: 'Target', note: 'cancer protein' },
+          { label: 'Output', note: 'blocks / doesn’t', active: true },
+        ]}
+      />
+    </figure>
+  )
+}
+
+/** 03 — a face's landmarks, matched to the emote it's closest to */
+function EmoteMatch() {
+  return (
+    <figure className="flex h-full flex-col">
+      <div className="grid min-h-0 flex-1 grid-cols-[1fr_auto_1fr] items-center gap-3">
+        <div className="relative aspect-[4/5] border border-rule">
+          <svg viewBox="60 90 280 260" className="absolute inset-0 h-full w-full p-3" role="img" aria-label="Facial landmarks">
+            <Landmarks />
+          </svg>
+        </div>
+        <span aria-hidden className="meta text-accent">→</span>
+        <div className="relative grid aspect-[4/5] place-items-center border border-rule bg-ink-raised/60">
+          <Reveal src="/work/emote.webp" alt="The laughing King emote from Clash Royale" className="w-[78%]" fit="object-contain" />
+        </div>
+      </div>
+      <Captions
+        items={[
+          { label: 'Live face', note: 'landmarks' },
+          { label: 'Closest emote', note: 'laughing king', active: true },
+        ]}
+      />
+    </figure>
+  )
+}
+
+/** 04 — the hackathon site itself, in a bare browser frame */
+function Hackathon() {
+  return (
+    <figure className="flex h-full flex-col">
+      <div className="flex min-h-0 flex-1 items-center">
+        <div className="w-full border border-rule">
+          <div className="flex items-center gap-1.5 border-b border-rule px-3 py-2.5" aria-hidden>
+            {[0, 1, 2].map((i) => (
+              <span key={i} className="h-1.5 w-1.5 rounded-full bg-paper-faint" />
+            ))}
+            <span className="meta ml-3 truncate text-[10px]">Academies Hacks 2026</span>
+          </div>
+          {/* the frame takes the screenshot's own shape, so nothing is cropped */}
+          <Reveal src="/work/hackathon.webp" alt="The Academies Hacks 2026 website home page" className="aspect-[1135/875] w-full" />
+        </div>
+      </div>
+      <Captions
+        items={[
+          { label: 'Built', note: '23 features' },
+          { label: 'Reached', note: '1,200 users', active: true },
+        ]}
+      />
+    </figure>
+  )
+}
+
+const FIGURES = [Fingerprint, Cartilage, EmoteMatch, Hackathon]
+
+export default function ProjectArt({ index }: { index: number }) {
+  const Figure = FIGURES[index % FIGURES.length]
+  return <Figure />
 }

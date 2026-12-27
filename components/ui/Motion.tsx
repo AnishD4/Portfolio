@@ -32,7 +32,7 @@ export function MaskText({
 }) {
   const reduced = useReducedMotion()
   const words = text.split(' ')
-  const anim = immediate ? { animate: 'show' } : { whileInView: 'show', viewport: { once, margin: '0px 0px -12% 0px' } }
+  const anim = immediate ? { animate: 'show' } : { whileInView: 'show', viewport: { once, margin: '0px 0px -4% 0px' } }
   return (
     <Tag className={className}>
       <span className="sr-only">{text}</span>
@@ -42,7 +42,7 @@ export function MaskText({
             <motion.span
               className="inline-block will-change-transform"
               variants={{ hide: { y: '105%' }, show: { y: '0%' } }}
-              transition={{ duration: 1, ease: EASE_OUT }}
+              transition={{ duration: 0.75, ease: EASE_OUT }}
             >
               {w}
               {i < words.length - 1 ? '\u00a0' : ''}
@@ -62,8 +62,8 @@ export function Rise({ children, className = '', delay = 0, y = 28 }: { children
       className={className}
       initial={reduced ? false : { opacity: 0, y }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: '0px 0px -10% 0px' }}
-      transition={{ duration: 1.1, delay, ease: EASE_OUT }}
+      viewport={{ once: true, margin: '0px 0px -4% 0px' }}
+      transition={{ duration: 0.8, delay, ease: EASE_OUT }}
     >
       {children}
     </motion.div>
@@ -80,7 +80,7 @@ export function Rule({ className = '', delay = 0 }: { className?: string; delay?
       initial={reduced ? false : { scaleX: 0 }}
       whileInView={{ scaleX: 1 }}
       viewport={{ once: true }}
-      transition={{ duration: 1.4, delay, ease: EASE }}
+      transition={{ duration: 1, delay, ease: EASE }}
     />
   )
 }

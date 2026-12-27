@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from 'react'
  * It's server-rendered so there's no flash of the page underneath; an inline script in the layout marks
  * <html> with `no-preload` (CSS hides this) on repeat visits, for reduced motion, and for crawlers.
  */
-export const PRELOAD_SCRIPT = `try{var r=document.documentElement;if(sessionStorage.getItem('intro')||matchMedia('(prefers-reduced-motion: reduce)').matches||/bot|crawl|spider|lighthouse|preview/i.test(navigator.userAgent)){r.classList.add('no-preload')}else{r.classList.add('is-preloading');sessionStorage.setItem('intro','1')}}catch(e){document.documentElement.classList.add('no-preload')}`
+export const PRELOAD_SCRIPT = `try{var r=document.documentElement;if(sessionStorage.getItem('intro')||matchMedia('(prefers-reduced-motion: reduce)').matches||/bot|crawl|spider|lighthouse|preview/i.test(navigator.userAgent)){r.classList.add('no-preload')}else{r.classList.add('is-preloading','has-intro');sessionStorage.setItem('intro','1')}}catch(e){document.documentElement.classList.add('no-preload')}`
 
 export default function Preloader() {
   const [gone, setGone] = useState(false)
@@ -22,7 +22,7 @@ export default function Preloader() {
     }
     const el = root.current!
     const t0 = performance.now()
-    const DURATION = 1150
+    const DURATION = 750
     let raf = 0
     const ease = (t: number) => 1 - Math.pow(1 - t, 3)
     const tick = (now: number) => {
@@ -32,10 +32,10 @@ export default function Preloader() {
       else lift()
     }
     const lift = () => {
-      el.style.transition = 'clip-path 1s cubic-bezier(0.76, 0, 0.24, 1)'
+      el.style.transition = 'clip-path 0.75s cubic-bezier(0.76, 0, 0.24, 1)'
       el.style.clipPath = 'inset(0 0 100% 0)'
-      window.setTimeout(() => html.classList.remove('is-preloading'), 250)
-      window.setTimeout(() => setGone(true), 1050)
+      window.setTimeout(() => html.classList.remove('is-preloading'), 150)
+      window.setTimeout(() => setGone(true), 800)
     }
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
@@ -56,7 +56,7 @@ export default function Preloader() {
       </div>
       <div className="flex items-end justify-between">
         <p className="display -mr-[0.15em] overflow-hidden pb-[0.14em] pr-[0.15em] text-[clamp(3rem,9vw,8rem)] italic text-paper">
-          <span className="inline-block animate-[preload-rise_1s_cubic-bezier(0.16,1,0.3,1)_both]">Loading the work</span>
+          <span className="inline-block animate-[preload-rise_0.7s_cubic-bezier(0.16,1,0.3,1)_both]">Loading the work</span>
         </p>
         <span ref={count} className="font-serif text-[clamp(3rem,9vw,8rem)] leading-none tabular-nums text-paper">
           000
