@@ -1,5 +1,6 @@
 'use client'
 
+import { useEffect, useState } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 
 /**
@@ -166,7 +167,58 @@ function Grid() {
 
 const ART = [Molecule, Contours, Landmarks, Grid]
 
+/** 02 — the real result: a knee X-ray, the clinician's cartilage mask and the model's, cycling */
+const CARTILAGE = [
+  { src: '/work/cartilage-xray.webp', label: 'Input X-ray', note: '' },
+  { src: '/work/cartilage-clinician.webp', label: 'Clinician mask', note: '4.60% area' },
+  { src: '/work/cartilage-model.webp', label: 'U-Net mask', note: '4.78% area' },
+]
+
+function Cartilage() {
+  const reduced = useReducedMotion()
+  const [step, setStep] = useState(reduced ? 2 : 0)
+  useEffect(() => {
+    if (reduced) return
+    const id = window.setInterval(() => setStep((s) => (s + 1) % CARTILAGE.length), 2600)
+    return () => window.clearInterval(id)
+  }, [reduced])
+
+  return (
+    <figure className="flex h-full flex-col">
+      <div className="relative mx-auto aspect-square h-full max-h-full min-h-0 max-w-full flex-1 overflow-hidden border border-rule">
+        {/* all three are stacked; only the opacity changes, so the knee never shifts */}
+        {CARTILAGE.map((c, i) => (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            key={c.src}
+            src={c.src}
+            alt={i === 2 ? 'Knee X-ray with the cartilage outlined by the U-Net model' : ''}
+            aria-hidden={i !== 2}
+            loading="lazy"
+            decoding="async"
+            className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ${i <= step ? 'opacity-100' : 'opacity-0'}`}
+          />
+        ))}
+      </div>
+      <figcaption className="mt-4 grid grid-cols-3 gap-3">
+        {CARTILAGE.map((c, i) => (
+          <button
+            key={c.label}
+            type="button"
+            onClick={() => setStep(i)}
+            className={`border-t pt-2 text-left transition-colors ${i === step ? 'border-paper text-paper' : 'border-rule text-paper-faint hover:text-paper-dim'}`}
+          >
+            <span className="meta block text-[10px] !text-current">{c.label}</span>
+            {c.note && <span className="mt-0.5 block font-serif text-lg italic leading-tight">{c.note}</span>}
+          </button>
+        ))}
+      </figcaption>
+    </figure>
+  )
+}
+
 export default function ProjectArt({ index }: { index: number }) {
+  if (index % ART.length === 1) return <Cartilage />
   const Art = ART[index % ART.length]
   return (
     <svg viewBox="0 0 400 400" className="h-full w-full" role="img" aria-hidden>

@@ -14,7 +14,8 @@ const HeroScene = dynamic(() => import('@/components/visuals/HeroScene'), { ssr:
 function Letters({ word, delay, className = '' }: { word: string; delay: number; className?: string }) {
   const reduced = useReducedMotion()
   return (
-    <span aria-hidden className={`inline-flex overflow-hidden pb-[0.06em] ${className}`}>
+    // the mask is padded (and pulled back with negative margins) so italic overhangs and descenders aren't clipped
+    <span aria-hidden className={`-mx-[0.12em] -mb-[0.06em] inline-flex overflow-hidden px-[0.12em] pb-[0.12em] ${className}`}>
       {word.split('').map((ch, i) => (
         <motion.span
           key={i}
@@ -107,12 +108,12 @@ export default function Hero() {
 
       <h1 className="wrap relative mt-auto select-none pt-[36vh] md:pt-[2vh]">
         <span className="sr-only">Atharv Dhore — researcher and developer</span>
-        <motion.span style={{ x: leftX, opacity: fade }} className="display block text-[clamp(4.8rem,15.5vw,16rem)] text-paper">
+        <motion.span style={{ x: leftX, opacity: fade }} className="display block text-[25vw] text-paper md:text-[clamp(4.8rem,15.5vw,16rem)]">
           <Letters word="Atharv" delay={start} />
         </motion.span>
         <motion.span
           style={{ x: rightX, opacity: fade }}
-          className="display -mt-[0.12em] block pl-[14vw] text-[clamp(4.8rem,15.5vw,16rem)] italic text-paper md:pl-[24vw]"
+          className="display -mt-[0.12em] block pl-[12vw] text-[25vw] italic md:text-[clamp(4.8rem,15.5vw,16rem)] text-paper md:pl-[24vw]"
         >
           <Letters word="Dhore" delay={start + 0.18} />
           <motion.span

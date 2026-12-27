@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { isSoundEnabled, play, setSoundEnabled, subscribeSound } from '@/lib/sound'
 import { SECRET_EVENT } from '@/components/ui/KonamiCode'
+import { MUSIC_STATE, MUSIC_TOGGLE, type MusicState } from '@/components/ui/MusicPlayer'
 import { EASE, EASE_OUT, useLocalTime } from '@/components/ui/Motion'
 import { SITE } from '@/lib/site'
 
@@ -21,12 +22,20 @@ export default function Header() {
   const [open, setOpen] = useState(false)
   const [hidden, setHidden] = useState(false)
   const [sound, setSound] = useState(false)
+  const [music, setMusic] = useState<MusicState>({ available: false, playing: false, open: false })
   const bar = useRef<HTMLSpanElement>(null)
   const time = useLocalTime(SITE.timezone)
 
   useEffect(() => {
     setSound(isSoundEnabled())
     return subscribeSound(setSound)
+  }, [])
+
+  useEffect(() => {
+    if (window.__music) setMusic(window.__music)
+    const on = (e: Event) => setMusic((e as CustomEvent<MusicState>).detail)
+    window.addEventListener(MUSIC_STATE, on)
+    return () => window.removeEventListener(MUSIC_STATE, on)
   }, [])
 
   // hide on the way down, return on the way up; thin progress line along the top
@@ -88,17 +97,18 @@ export default function Header() {
               Atharv Dhore<span className="text-accent">.</span>
             </span>
           </Link>
-          <p className="meta col-span-3 hidden tabular-nums md:block">
-            Aldie, VA <span className="ml-2 text-paper">{time}</span>
+          <p className="meta col-span-3 hidden tabular-nums md:block lg:col-span-2">
+            <span className="lg:hidden xl:inline">Aldie, VA </span>
+            <span className="ml-2 text-paper lg:ml-0 xl:ml-2">{time}</span>
           </p>
-          <nav className="col-span-5 hidden justify-end gap-7 lg:flex" aria-label="Main">
+          <nav className="col-span-5 hidden justify-end gap-6 lg:flex xl:gap-7" aria-label="Main">
             {NAV.map((l) => (
               <a key={l.href} href={l.href} className="ulink text-sm text-paper-dim transition-colors hover:text-paper">
                 {l.label}
               </a>
             ))}
           </nav>
-          <div className="col-span-6 flex items-center justify-end gap-5 md:col-span-6 lg:col-span-1">
+          <div className="col-span-6 flex items-center justify-end gap-5 md:col-span-6 lg:col-span-2">
             <button
               onClick={toggleSound}
               aria-pressed={sound}
@@ -117,6 +127,22 @@ export default function Header() {
               </span>
               <span className="hidden sm:inline">Sound</span>
             </button>
+            {music.available && (
+              <button
+                onClick={() => window.dispatchEvent(new Event(MUSIC_TOGGLE))}
+                aria-expanded={music.open}
+                aria-label={music.playing ? `Playing ${music.title} by ${music.artist} — show or hide the player` : 'Play music from my Spotify'}
+                title={music.playing ? `${music.title} — ${music.artist}` : 'Play music from my Spotify'}
+                data-sound="off"
+                className={`meta flex items-center gap-2 hover:text-paper ${music.open || music.playing ? 'text-paper' : ''}`}
+              >
+                <span aria-hidden className="relative grid h-3 w-3 place-items-center">
+                  <span className={`absolute inset-0 rounded-full border border-current ${music.playing ? 'animate-[spin_3s_linear_infinite] border-dashed !border-accent' : ''}`} />
+                  <span className={`h-1 w-1 rounded-full ${music.playing ? 'bg-accent' : 'bg-current'}`} />
+                </span>
+                <span>Music</span>
+              </button>
+            )}
             <button
               onClick={() => setOpen((o) => !o)}
               aria-expanded={open}

@@ -55,7 +55,7 @@ export default function Preloader() {
         <span>Portfolio — 2026</span>
       </div>
       <div className="flex items-end justify-between">
-        <p className="display overflow-hidden pb-[0.14em] text-[clamp(3rem,9vw,8rem)] italic text-paper">
+        <p className="display -mr-[0.15em] overflow-hidden pb-[0.14em] pr-[0.15em] text-[clamp(3rem,9vw,8rem)] italic text-paper">
           <span className="inline-block animate-[preload-rise_1s_cubic-bezier(0.16,1,0.3,1)_both]">Loading the work</span>
         </p>
         <span ref={count} className="font-serif text-[clamp(3rem,9vw,8rem)] leading-none tabular-nums text-paper">

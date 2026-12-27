@@ -23,7 +23,7 @@ export default function Section({
   className?: string
 }) {
   return (
-    <section id={id} aria-labelledby={`${id}-title`} className={`relative py-28 md:py-40 ${className}`}>
+    <section id={id} aria-labelledby={`${id}-title`} className={`relative py-20 md:py-40 ${className}`}>
       <div className="wrap">
         <Rule />
         <div className="mt-5 grid grid-cols-12 gap-x-6 gap-y-6">
@@ -37,7 +37,7 @@ export default function Section({
             <MaskText text={title} />
           </h2>
         </div>
-        <div className="mt-16 md:mt-24">{children}</div>
+        <div className="mt-12 md:mt-24">{children}</div>
       </div>
     </section>
   )

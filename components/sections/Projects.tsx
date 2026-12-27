@@ -11,11 +11,11 @@ function Panel({ p, i }: { p: Project; i: number }) {
   return (
     <article className="grid h-full grid-cols-1 gap-8 border-t border-rule pt-6 md:grid-cols-[1fr_1fr] md:gap-12">
       <div className="flex flex-col">
-        <div className="flex items-baseline justify-between">
-          <p className="meta">{p.kind}</p>
-          <p className="meta">{p.years}</p>
+        <div className="flex items-baseline justify-between gap-6">
+          <p className="meta min-w-0">{p.kind}</p>
+          <p className="meta shrink-0 whitespace-nowrap">{p.years}</p>
         </div>
-        <p className="display mt-8 text-[clamp(4rem,8vw,8rem)] italic text-paper-faint">{p.index}</p>
+        <p className="display mt-6 text-[clamp(3.6rem,8vw,8rem)] italic text-paper-faint md:mt-8">{p.index}</p>
         <h3 className="display mt-2 text-[clamp(2.4rem,4.2vw,4.4rem)] text-paper">{p.title}</h3>
         <p className="mt-6 max-w-[46ch] leading-relaxed text-paper/80">{p.summary}</p>
         <div className="mt-auto pt-10">
@@ -115,7 +115,7 @@ export default function Projects() {
       </Section>
       {pinned && <Gallery />}
 
-      <div className="wrap pb-28 pt-20 md:pb-40">
+      <div className="wrap pb-20 pt-16 md:pb-40 md:pt-20">
         <p className="meta">Also in the notebook</p>
         <ul className="mt-6 grid grid-cols-1 border-t border-rule sm:grid-cols-2 lg:grid-cols-4">
           {sketches.map((s, i) => (

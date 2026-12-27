@@ -359,16 +359,25 @@
   100% { transform: translate(0, 0); }
 }
 
-/* custom cursor: hide the system pointer only once ours is mounted */
-html.has-cursor,
-html.has-cursor a,
-html.has-cursor button {
-  cursor: none;
+/* custom cursor: drawn by the OS from these SVGs, so it moves with zero lag whatever the page is doing.
+   Only the "View"/"PDF" label is a DOM element (components/visuals/Cursor). Fine pointers only. */
+html.has-cursor {
+  --cur-dot: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Ccircle cx='10' cy='10' r='4.5' fill='%23ece7dc' stroke='%23070a12' stroke-width='1.5'/%3E%3C/svg%3E") 10 10, auto;
+  --cur-ring: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Ccircle cx='20' cy='20' r='17.5' fill='none' stroke='%23070a12' stroke-opacity='.55' stroke-width='1'/%3E%3Ccircle cx='20' cy='20' r='16' fill='%23ece7dc' fill-opacity='.14' stroke='%23ece7dc' stroke-width='1.5'/%3E%3Ccircle cx='20' cy='20' r='2.5' fill='%23ece7dc'/%3E%3C/svg%3E") 20 20, pointer;
 }
-html.has-cursor input,
-html.has-cursor textarea,
-html.has-cursor select {
+html.has-cursor,
+html.has-cursor * {
+  cursor: var(--cur-dot);
+}
+html.has-cursor :is(a, button, [role='button'], summary, label, select, [data-cursor]),
+html.has-cursor :is(a, button, [role='button'], summary, label, select, [data-cursor]) * {
+  cursor: var(--cur-ring);
+}
+html.has-cursor :is(input, textarea, [contenteditable='true']) {
   cursor: text;
+}
+html.has-cursor :disabled {
+  cursor: not-allowed;
 }
 
 @keyframes ticker {
@@ -394,38 +403,15 @@ html.has-cursor select {
 html.no-preload #preloader {
   display: none;
 }
-/* the wrapper sits exactly on the pointer; the dot is centred on it and only its size animates */
-.cursor-dot {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 10px;
-  height: 10px;
-  transform: translate(-50%, -50%);
-  transition: width 0.25s cubic-bezier(0.16, 1, 0.3, 1), height 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-}
-.cursor[data-mode='link'] .cursor-dot {
-  width: 34px;
-  height: 34px;
-}
-.cursor[data-mode='label'] .cursor-dot {
-  width: 74px;
-  height: 74px;
-}
-.cursor.is-down .cursor-dot {
-  width: 7px;
-  height: 7px;
-}
-.cursor[data-mode='label'].is-down .cursor-dot {
-  width: 64px;
-  height: 64px;
-}
+/* the label bubble that rides beside the pointer over [data-cursor] targets */
 .cursor-label {
   opacity: 0;
-  transition: opacity 0.2s ease;
+  transform: scale(0.6);
+  transition: opacity 0.2s ease, transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
-.cursor[data-mode='label'] .cursor-label {
+.cursor.is-on .cursor-label {
   opacity: 1;
+  transform: scale(1);
 }
 @keyframes preload-rise {
   from { transform: translateY(105%); }

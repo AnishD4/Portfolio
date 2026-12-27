@@ -51,12 +51,12 @@ export default function Footer() {
         {COLS.map((c) => (
           <nav key={c.title} aria-label={c.title} className="col-span-6 md:col-span-2 md:col-start-auto">
             <p className="meta">{c.title}</p>
-            <ul className="mt-4 space-y-2">
+            <ul className="mt-3 space-y-1">
               {c.links.map((l) => (
                 <li key={l.label}>
                   <Link
                     href={l.href}
-                    className="ulink text-paper/80 hover:text-paper"
+                    className="ulink inline-block py-1 text-paper/80 hover:text-paper"
                     {...(l.href.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer me' } : {})}
                   >
                     {l.label}

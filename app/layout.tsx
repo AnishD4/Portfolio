@@ -6,6 +6,7 @@ import Header from '@/components/layout/Header'
 import Footer from '@/components/layout/Footer'
 import SmoothScroll from '@/components/SmoothScroll'
 import KonamiCode from '@/components/ui/KonamiCode'
+import MusicPlayer from '@/components/ui/MusicPlayer'
 import ClientVisuals from '@/components/visuals/ClientVisuals'
 import Preloader, { PRELOAD_SCRIPT } from '@/components/visuals/Preloader'
 import SoundLayer from '@/components/effects/SoundLayer'
@@ -137,6 +138,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <SmoothScroll>
           <ClientVisuals />
           <KonamiCode />
+          <MusicPlayer />
           <SoundLayer />
           <Header />
           <main id="main" className="relative min-h-screen">
