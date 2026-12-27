@@ -56,40 +56,44 @@ function redisClient() {
   return redisPromise
 }
 
-async function readAll(): Promise<JournalEntry[]> {
+/** Generic JSON value storage: Redis → Upstash REST → local file (dev). */
+async function readKey<T>(key: string, file: string, fallback: T): Promise<T> {
   const redis = redisClient()
   if (redis) {
-    const raw = await (await redis).get(KEY)
-    return raw ? (JSON.parse(raw) as JournalEntry[]) : []
+    const raw = await (await redis).get(key)
+    return raw ? (JSON.parse(raw) as T) : fallback
   }
   const kv = kvClient()
-  if (kv) return (await kv.get<JournalEntry[]>(KEY)) || []
+  if (kv) return (await kv.get<T>(key)) ?? fallback
   try {
-    return JSON.parse(await fs.readFile(FILE, 'utf8')) as JournalEntry[]
+    return JSON.parse(await fs.readFile(file, 'utf8')) as T
   } catch (err) {
-    if ((err as NodeJS.ErrnoException).code === 'ENOENT') return []
+    if ((err as NodeJS.ErrnoException).code === 'ENOENT') return fallback
     throw err
   }
 }
 
-async function writeAll(entries: JournalEntry[]) {
+async function writeKey(key: string, file: string, value: unknown) {
   const redis = redisClient()
   if (redis) {
-    await (await redis).set(KEY, JSON.stringify(entries))
+    await (await redis).set(key, JSON.stringify(value))
     return
   }
   const kv = kvClient()
   if (kv) {
-    await kv.set(KEY, entries)
+    await kv.set(key, value)
     return
   }
   if (process.env.VERCEL) throw new StorageNotConfigured()
-  await fs.mkdir(path.dirname(FILE), { recursive: true })
-  // write-then-rename so a crash mid-write can't corrupt the journal
-  const tmp = `${FILE}.${process.pid}.tmp`
-  await fs.writeFile(tmp, JSON.stringify(entries, null, 2), 'utf8')
-  await fs.rename(tmp, FILE)
+  await fs.mkdir(path.dirname(file), { recursive: true })
+  // write-then-rename so a crash mid-write can't corrupt the file
+  const tmp = `${file}.${process.pid}.tmp`
+  await fs.writeFile(tmp, JSON.stringify(value, null, 2), 'utf8')
+  await fs.rename(tmp, file)
 }
+
+const readAll = () => readKey<JournalEntry[]>(KEY, FILE, [])
+const writeAll = (entries: JournalEntry[]) => writeKey(KEY, FILE, entries)
 
 const sortNewest = (e: JournalEntry[]) => [...e].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
 
@@ -144,5 +148,72 @@ export async function deleteEntry(id: string) {
   const next = entries.filter((e) => e.id !== id)
   if (next.length === entries.length) return false
   await writeAll(next)
+  const comments = await readComments()
+  if (comments[id]) {
+    delete comments[id]
+    await writeKey(COMMENTS_KEY, COMMENTS_FILE, comments)
+  }
   return true
+}
+
+/* ───────────────────────────── comments ───────────────────────────── */
+
+export interface JournalComment {
+  id: string
+  entryId: string
+  name: string
+  body: string
+  createdAt: string
+  /** written by Atharv from the admin session */
+  author?: boolean
+}
+
+const COMMENTS_KEY = 'journal:comments'
+const COMMENTS_FILE = path.join(process.cwd(), 'data', 'journal-comments.json')
+const MAX_PER_ENTRY = 300
+
+const readComments = () => readKey<Record<string, JournalComment[]>>(COMMENTS_KEY, COMMENTS_FILE, {})
+
+/** All comments, grouped by entry id, oldest first. */
+export async function listComments() {
+  return readComments()
+}
+
+export function parseCommentInput(body: Record<string, unknown>) {
+  return {
+    entryId: clean(body.entryId, 80),
+    name: clean(body.name, 40).replace(/\s+/g, ' '),
+    body: clean(body.body, 1000),
+  }
+}
+
+export async function addComment(input: ReturnType<typeof parseCommentInput>, author = false) {
+  const entries = await readAll()
+  if (!entries.some((e) => e.id === input.entryId)) return null
+  const all = await readComments()
+  const list = all[input.entryId] || []
+  const comment: JournalComment = {
+    id: randomUUID(),
+    entryId: input.entryId,
+    name: author ? 'Atharv' : input.name || 'Anonymous',
+    body: input.body,
+    createdAt: new Date().toISOString(),
+    ...(author ? { author: true } : {}),
+  }
+  all[input.entryId] = [...list, comment].slice(-MAX_PER_ENTRY)
+  await writeKey(COMMENTS_KEY, COMMENTS_FILE, all)
+  return comment
+}
+
+export async function deleteComment(id: string) {
+  const all = await readComments()
+  for (const [entryId, list] of Object.entries(all)) {
+    const next = list.filter((c) => c.id !== id)
+    if (next.length !== list.length) {
+      all[entryId] = next
+      await writeKey(COMMENTS_KEY, COMMENTS_FILE, all)
+      return true
+    }
+  }
+  return false
 }

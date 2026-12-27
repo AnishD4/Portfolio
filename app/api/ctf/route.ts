@@ -1,7 +1,16 @@
 import { NextResponse } from 'next/server'
 import { LEVELS, checkFlag, issueToken, tokenLevel } from '@/lib/ctf'
+import { buildChallenge, currentWeek } from '@/lib/ctfBank'
 
 export const runtime = 'nodejs'
+export const dynamic = 'force-dynamic'
+
+/** This week's challenge for a level (no answers in it). */
+export function GET(req: Request) {
+  const level = Number(new URL(req.url).searchParams.get('level'))
+  if (![1, 2, 3].includes(level)) return NextResponse.json({ ok: false, error: 'Unknown level.' }, { status: 400 })
+  return NextResponse.json({ ok: true, challenge: buildChallenge(level as 1 | 2 | 3, currentWeek()) }, { headers: { 'Cache-Control': 'no-store' } })
+}
 
 // gentle brute-force brake: 40 guesses / IP / 10 min (per server instance)
 const tries = new Map<string, number[]>()
@@ -15,7 +24,7 @@ function limited(ip: string) {
 }
 
 export async function POST(req: Request) {
-  let body: { level?: unknown; answer?: unknown; token?: unknown }
+  let body: { level?: unknown; answer?: unknown; token?: unknown; week?: unknown }
   try {
     body = await req.json()
   } catch {
@@ -32,7 +41,7 @@ export async function POST(req: Request) {
   }
   const ip = (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() || req.headers.get('x-real-ip') || 'local'
   if (limited(ip)) return NextResponse.json({ ok: false, error: 'Too many attempts — cool down for a few minutes.' }, { status: 429 })
-  if (!answer.trim() || !checkFlag(level, answer)) {
+  if (!answer.trim() || !checkFlag(level, answer, Number(body.week))) {
     return NextResponse.json({ ok: false, error: 'ACCESS DENIED — wrong flag.' }, { status: 401 })
   }
   return NextResponse.json({ ok: true, level, done: level === LEVELS, token: issueToken(level) })

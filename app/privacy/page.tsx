@@ -14,18 +14,18 @@ const UPDATED = 'November 29, 2026'
 
 export default function PrivacyPage() {
   return (
-    <div className="mx-auto max-w-3xl px-4 pb-24 pt-32 sm:px-6">
+    <div className="mx-auto max-w-3xl px-5 pb-28 pt-36 sm:px-8">
       <Breadcrumbs
         items={[
           { name: 'Home', path: '/' },
           { name: 'Privacy Policy', path: '/privacy' },
         ]}
       />
-      <p className="eyebrow">Legal</p>
-      <h1 className="text-chrome mt-4 font-display text-5xl font-bold tracking-tight md:text-6xl">Privacy Policy</h1>
-      <p className="mt-4 text-sm text-white/45">Last updated {UPDATED}</p>
+      <p className="meta">Legal</p>
+      <h1 className="display mt-6 text-6xl text-paper md:text-8xl">Privacy Policy</h1>
+      <p className="meta mt-6">Last updated {UPDATED}</p>
 
-      <div className="glass-card mt-10 space-y-8 p-8 leading-relaxed text-white/70 md:p-10 [&_h2]:font-display [&_h2]:text-xl [&_h2]:font-bold [&_h2]:text-white [&_a]:text-[#7fa7ff] [&_a]:underline [&_a]:underline-offset-4 [&_ul]:mt-3 [&_ul]:list-disc [&_ul]:space-y-1.5 [&_ul]:pl-5">
+      <div className="mt-12 space-y-10 border-t border-rule pt-10 leading-relaxed text-paper/80 [&_h2]:font-serif [&_h2]:text-3xl [&_h2]:text-paper [&_a]:text-paper [&_a]:underline [&_a]:decoration-[var(--rule-strong)] [&_a]:underline-offset-4 [&_ul]:mt-3 [&_ul]:list-disc [&_ul]:space-y-1.5 [&_ul]:pl-5">
         <section>
           <h2>Summary</h2>
           <p className="mt-3">

@@ -1,17 +1,21 @@
-/** Single source of truth for URLs, identity and links (used by metadata, JSON-LD, sitemap, UI). */
+/** Single source of truth for URLs, identity and links (used by metadata, JSON-LD, sitemap, llms.txt, UI). */
 
-export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://portfolio-anishd4s-projects.vercel.app').replace(/\/$/, '')
+// The public production domain. (The old default was a password-protected Vercel deployment URL, which
+// made every canonical tag point Google at a login page — so the site never got indexed.)
+export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://atharvdhore.vercel.app').replace(/\/$/, '')
 
 export const SITE = {
   name: 'Atharv Dhore',
-  title: 'Atharv Dhore — AI Researcher & Full-Stack Developer',
+  alternateName: ['Anish Dhore', 'Atharv (Anish) Dhore'],
+  title: 'Atharv Dhore — Machine Learning, Biomedical Research & Cybersecurity',
   description:
-    'Atharv Dhore is a high-school AI researcher, hackathon champion and full-stack developer from Northern Virginia — building machine-learning systems, publishing biomedical research and competing in cybersecurity.',
-  shortDescription: 'High-school AI researcher, hackathon champion & full-stack developer from Northern Virginia.',
+    'Atharv Dhore is a high-school researcher and developer from Aldie, Virginia (Academies of Loudoun, Class of 2028): published biomedical and agricultural research, a 94% IoU U-Net for medical imaging, 1st-place hackathon wins and a top national CyberPatriot ranking.',
+  shortDescription: 'Researcher and developer from Aldie, Virginia — machine learning, biomedicine and cybersecurity.',
   locale: 'en_US',
   email: 'anish.dhore@gmail.com',
   phone: '703-814-2433',
-  location: 'Northern Virginia, USA',
+  location: 'Aldie, Virginia',
+  timezone: 'America/New_York',
   school: 'Lightridge High School',
   links: {
     linkedin: 'https://www.linkedin.com/in/atharv-dhore/',

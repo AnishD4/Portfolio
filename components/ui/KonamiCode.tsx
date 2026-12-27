@@ -8,9 +8,8 @@
  *
  *  • red breach flash + shake; the background staircase spins up and the light streak flares
  *  • a lock in fast counter-rotating rings springs open, "ACCESS GRANTED" scrambles in
- *  • level 1 (easy, crypto): Base64 → ROT13
- *    level 2 (medium, web): the flag hides in a response header of /api/ctf/debug
- *    level 3 (hard, auth): decode a JWT; field "vig" holds a Vigenère cipher, field "nere" its key
+ *  • three levels — easy (encodings), medium (web recon on /api/ctf/debug), hard (light crypto) — drawn
+ *    each Monday from a 100-challenge bank (lib/ctfBank). The client only ever sees the puzzle text.
  *  Flags are checked on the server (/api/ctf) and each level needs the previous level's signed token.
  *  Progress is kept in localStorage; finishing level 3 unlocks /journal.
  * Esc / ✕ closes. Reduced motion: no flash, shake, spin or confetti.
@@ -47,53 +46,27 @@ function saveProgress(level: number, token: string) {
   window.dispatchEvent(new Event('ctf-progress'))
 }
 
-const JWT =
-  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCIsIm5lcmUiOiJTVEFJUlMifQ.eyJzdWIiOiJndWVzdCIsInJvbGUiOiJpbnRlcm4iLCJub3RlIjoidGhlIHZhdWx0IGlzIGluIHZpZy4gbm8gcGVla2luZyBhdCBteSBuZXJlLiIsInZpZyI6InhlYW97a2ptbHRfdmZfbGdkZXZ9In0.SjeeJo29Zq0yiEmYeN-vcYsrWgiTWt1qldy5pt_p7DM'
-
-type Level = {
+type Spec = {
+  id: string
+  week: number
+  endsAt: number
+  level: number
   name: string
   difficulty: string
   intro: string
   file?: { prompt: string; text: string }
-  request?: boolean
+  request?: { path: string }
   hints: string[]
 }
 
-const LEVELS: Level[] = [
-  {
-    name: 'intercepted',
-    difficulty: 'easy · crypto',
-    intro: 'We caught this leaving the server. Decode it and find the flag.',
-    file: { prompt: '$ cat transmission.txt', text: 'c3ludHtweXZ6b19ndXJfZmN2ZW55fQ==' },
-    hints: [
-      'That trailing "==" is padding, a classic sign of Base64. Decode it first (CyberChef or base64decode.org).',
-      'Still scrambled? Caesar would shift every letter halfway round the alphabet: ROT13.',
-      'Flags look like flag{...}. Paste the whole thing, or just what is inside the braces.',
-    ],
-  },
-  {
-    name: 'recon',
-    difficulty: 'medium · web',
-    intro: 'An intern left a debug endpoint online at /api/ctf/debug. It swears there is nothing there… but servers say more than they show.',
-    request: true,
-    hints: [
-      'The body is a decoy. Every HTTP response also carries headers.',
-      'Open DevTools (F12) → Network, press “Send request”, click the “debug” request → Headers. Or run: curl -i <this site>/api/ctf/debug',
-      'Look for a response header that starts with X-.',
-    ],
-  },
-  {
-    name: 'forged badge',
-    difficulty: 'hard · auth',
-    intro: 'We lifted an intern’s session token. They locked a vault inside it, and left the key somewhere obvious.',
-    file: { prompt: '$ echo $SESSION_TOKEN', text: JWT },
-    hints: [
-      'That is a JSON Web Token: header.payload.signature, each part Base64URL-encoded. Paste it into jwt.io to read it.',
-      'Read the two odd field names together: “vig” + “nere”. The vault (vig) is that cipher, and nere holds its key.',
-      'Decrypt vig with the key in nere, STAIRS (e.g. dcode.fr → Vigenère). Letters only: keep { } and _ where they are.',
-    ],
-  },
-]
+const LEVEL_LABELS = ['easy', 'medium', 'hard']
+
+function untilReset(endsAt: number) {
+  const ms = Math.max(0, endsAt - Date.now())
+  const d = Math.floor(ms / 86_400_000)
+  const h = Math.floor((ms % 86_400_000) / 3_600_000)
+  return d > 0 ? `${d}d ${h}h` : `${h}h ${Math.floor((ms % 3_600_000) / 60_000)}m`
+}
 
 function Reactor() {
   return (
@@ -149,7 +122,7 @@ function Terminal({ prompt, text }: { prompt: string; text: string }) {
     <div className="mt-4 rounded-xl border border-white/10 bg-black/50 p-3">
       <p className="text-[11px] text-[#7fa7ff]">{prompt}</p>
       <div className="mt-1 flex items-start justify-between gap-3">
-        <code className="max-h-28 select-all overflow-y-auto break-all text-[13px] leading-5 text-white">{text}</code>
+        <code className="max-h-40 select-all overflow-y-auto whitespace-pre-wrap text-[13px] leading-5 text-white [overflow-wrap:anywhere]">{text}</code>
         <button
           type="button"
           onClick={copy}
@@ -163,29 +136,65 @@ function Terminal({ prompt, text }: { prompt: string; text: string }) {
   )
 }
 
-function DebugRequest() {
+function DebugRequest({ path: initial }: { path: string }) {
   const [out, setOut] = useState('')
   const [origin, setOrigin] = useState('')
+  const [method, setMethod] = useState('GET')
+  const [path, setPath] = useState(initial)
+  const [header, setHeader] = useState('')
   useEffect(() => setOrigin(window.location.origin), [])
   const send = async () => {
     setOut('…')
+    const target = path.startsWith('/api/ctf/debug') ? path : initial
+    const headers: Record<string, string> = {}
+    const m = header.match(/^\s*([A-Za-z0-9-]+)\s*:\s*(.+)$/)
+    if (m) headers[m[1]] = m[2].trim()
     try {
-      const res = await fetch('/api/ctf/debug', { cache: 'no-store' })
-      const body = JSON.stringify(await res.json(), null, 2)
-      setOut(`HTTP ${res.status} ${res.statusText || 'OK'}\n\n${body}`)
+      const res = await fetch(target, { method, headers, cache: 'no-store', credentials: 'same-origin' })
+      const body = method === 'GET' ? await res.text() : ''
+      // only the status line and body are shown here, like a quick curl — headers and cookies are for DevTools
+      setOut(`HTTP ${res.status} ${res.statusText || ''}\n\n${body || '(no body)'}`)
     } catch {
       setOut('request failed')
     }
   }
+  const curl = `curl${method !== 'GET' ? ` -X ${method}` : ''}${header ? ` -H "${header}"` : ''} ${origin}${path}`
   return (
     <div className="mt-4 rounded-xl border border-white/10 bg-black/50 p-3">
-      <div className="flex items-center justify-between gap-3">
-        <p className="min-w-0 break-all text-[11px] text-[#7fa7ff]">$ curl {origin}/api/ctf/debug</p>
+      <p className="break-all text-[11px] text-[#7fa7ff]">$ {curl}</p>
+      <div className="mt-2 flex flex-wrap gap-2">
+        <select
+          value={method}
+          onChange={(e) => setMethod(e.target.value)}
+          aria-label="HTTP method"
+          className="rounded-lg border border-white/15 bg-black/40 px-2 py-1.5 text-xs text-white outline-none"
+        >
+          {['GET', 'HEAD', 'OPTIONS'].map((v) => (
+            <option key={v} className="bg-[#070a12]">
+              {v}
+            </option>
+          ))}
+        </select>
+        <input
+          value={path}
+          onChange={(e) => setPath(e.target.value)}
+          aria-label="Request path"
+          spellCheck={false}
+          className="min-w-0 flex-1 rounded-lg border border-white/15 bg-black/40 px-2 py-1.5 text-xs text-white outline-none"
+        />
+        <input
+          value={header}
+          onChange={(e) => setHeader(e.target.value)}
+          aria-label="Optional request header"
+          placeholder="Header: value (optional)"
+          spellCheck={false}
+          className="min-w-0 basis-full rounded-lg border border-white/15 bg-black/40 px-2 py-1.5 text-xs text-white outline-none placeholder:text-white/30 sm:basis-auto sm:flex-1"
+        />
         <button type="button" onClick={send} className="shrink-0 rounded-lg px-3 py-1.5 text-xs text-white ring-1 ring-white/20 transition hover:bg-white/10">
           Send request
         </button>
       </div>
-      {out && <pre className="mt-2 whitespace-pre-wrap text-[13px] leading-5 text-white/85">{out}</pre>}
+      {out && <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap break-all text-[12px] leading-5 text-white/85">{out}</pre>}
     </div>
   )
 }
@@ -197,12 +206,33 @@ function Challenge({ onSolved }: { onSolved: (level: number, done: boolean) => v
   const [status, setStatus] = useState<'idle' | 'checking' | 'denied' | 'granted'>('idle')
   const [error, setError] = useState('')
   const [shake, setShake] = useState(0)
+  const [spec, setSpec] = useState<Spec | null>(null)
+  const [loadError, setLoadError] = useState('')
 
   useEffect(() => setProgress(readProgress()), [])
 
-  const allDone = progress.level >= LEVELS.length
-  const index = Math.min(progress.level, LEVELS.length - 1) // level being played (0-based)
-  const level = LEVELS[index]
+  const TOTAL = LEVEL_LABELS.length
+  const allDone = progress.level >= TOTAL
+  const index = Math.min(progress.level, TOTAL - 1) // level being played (0-based)
+
+  // this week's puzzle for the current level, from the server
+  useEffect(() => {
+    if (allDone) return
+    let live = true
+    setSpec(null)
+    setLoadError('')
+    fetch(`/api/ctf?level=${index + 1}`, { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((d: { ok: boolean; challenge?: Spec }) => {
+        if (!live) return
+        if (d.ok && d.challenge) setSpec(d.challenge)
+        else setLoadError('Could not load the challenge.')
+      })
+      .catch(() => live && setLoadError('Could not load the challenge — check your connection.'))
+    return () => {
+      live = false
+    }
+  }, [index, allDone])
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -212,7 +242,7 @@ function Challenge({ onSolved }: { onSolved: (level: number, done: boolean) => v
       const res = await fetch('/api/ctf', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ level: index + 1, answer, token: progress.token }),
+        body: JSON.stringify({ level: index + 1, answer, token: progress.token, week: spec?.week }),
       })
       const data = (await res.json()) as { ok: boolean; token?: string; done?: boolean; error?: string }
       if (data.ok && data.token) {
@@ -244,7 +274,7 @@ function Challenge({ onSolved }: { onSolved: (level: number, done: boolean) => v
   if (status === 'denied') message = error
   else if (status === 'granted')
     message =
-      index + 1 < LEVELS.length ? `FLAG ${index + 1}/${LEVELS.length} CAPTURED — loading level ${index + 2}…` : 'ALL FLAGS CAPTURED — opening the journal…'
+      index + 1 < TOTAL ? `FLAG ${index + 1}/${TOTAL} CAPTURED — loading level ${index + 2}…` : 'ALL FLAGS CAPTURED — opening the journal…'
 
   return (
     <motion.div
@@ -255,8 +285,8 @@ function Challenge({ onSolved }: { onSolved: (level: number, done: boolean) => v
     >
       {/* progress */}
       <div className="flex items-start gap-2">
-        {LEVELS.map((l, i) => (
-          <div key={l.name} className="flex-1">
+        {LEVEL_LABELS.map((label, i) => (
+          <div key={label} className="flex-1">
             <div
               className={`h-1.5 rounded-full transition-colors duration-500 ${
                 i < progress.level ? 'bg-emerald-400' : i === index ? 'bg-[#ff4655]' : 'bg-white/15'
@@ -264,7 +294,7 @@ function Challenge({ onSolved }: { onSolved: (level: number, done: boolean) => v
             />
             <p className={`mt-1.5 text-[10px] uppercase tracking-[0.2em] ${i === index && !allDone ? 'text-white/80' : 'text-white/35'}`}>
               {i < progress.level ? '✓ ' : ''}
-              {l.difficulty.split(' ')[0]}
+              {label}
             </p>
           </div>
         ))}
@@ -272,24 +302,29 @@ function Challenge({ onSolved }: { onSolved: (level: number, done: boolean) => v
 
       {allDone ? (
         <div className="py-6 text-center">
-          <p className="text-lg text-white">All three flags captured. 🏁</p>
+          <p className="text-lg text-white">All three flags captured.</p>
+          <p className="mt-1 text-xs text-white/50">A fresh set of challenges drops every Monday.</p>
           <a href="/journal" className="mt-4 inline-block rounded-xl bg-[#ff4655] px-5 py-3 text-sm font-semibold text-white hover:brightness-110">
             Open the journal →
           </a>
         </div>
       ) : (
         <AnimatePresence mode="wait">
-          <motion.div key={index} initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -30 }} transition={{ duration: 0.35 }}>
+          <motion.div key={spec ? `${index}-${spec.id}` : `loading-${index}`} initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -30 }} transition={{ duration: 0.35 }}>
+            {!spec ? (
+              <p className="mt-6 text-sm text-white/50">{loadError || 'Loading this week’s challenge…'}</p>
+            ) : (
+            <>
             <div className="mt-4 flex items-center justify-between gap-3 text-[11px] uppercase tracking-[0.3em] text-[#ff8a94]">
               <span>
-                level {index + 1} {'//'} {level.name}
+                level {index + 1} {'//'} {spec.name}
               </span>
-              <span className="shrink-0 text-white/40">{level.difficulty}</span>
+              <span className="shrink-0 text-white/40">{spec.difficulty}</span>
             </div>
-            <p className="mt-3 text-sm leading-6 text-white/70">{level.intro}</p>
+            <p className="mt-3 text-sm leading-6 text-white/70">{spec.intro}</p>
 
-            {level.file && <Terminal prompt={level.file.prompt} text={level.file.text} />}
-            {level.request && <DebugRequest />}
+            {spec.file && <Terminal prompt={spec.file.prompt} text={spec.file.text} />}
+            {spec.request && <DebugRequest path={spec.request.path} />}
 
             <form onSubmit={submit} className="mt-4 flex flex-col gap-2 sm:flex-row">
               <label htmlFor="ctf-flag" className="sr-only">
@@ -321,13 +356,13 @@ function Challenge({ onSolved }: { onSolved: (level: number, done: boolean) => v
             </p>
 
             <div className="mt-2 space-y-1.5">
-              {level.hints.slice(0, hints).map((h, i) => (
+              {spec.hints.slice(0, hints).map((h, i) => (
                 <motion.p key={i} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="text-xs leading-5 text-[#bcd3ff]">
                   <span className="text-white/40">hint {i + 1} › </span>
                   {h}
                 </motion.p>
               ))}
-              {hints < level.hints.length && (
+              {hints < spec.hints.length && (
                 <button
                   type="button"
                   onClick={() => setHints((n) => n + 1)}
@@ -337,6 +372,11 @@ function Challenge({ onSolved }: { onSolved: (level: number, done: boolean) => v
                 </button>
               )}
             </div>
+            <p className="mt-4 text-[10px] uppercase tracking-[0.25em] text-white/30">
+              challenge #{spec.id} · new set in {untilReset(spec.endsAt)}
+            </p>
+            </>
+            )}
           </motion.div>
         </AnimatePresence>
       )}

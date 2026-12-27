@@ -17,7 +17,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Environment, Lightformer } from '@react-three/drei'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
-import { scrollState } from '@/lib/scroll'
+import { onScroll, scrollState } from '@/lib/scroll'
 
 const STEPS = 150
 const RISE = 0.19 // height per tread
@@ -295,20 +295,35 @@ function CameraRig({ reduced }: { reduced: boolean }) {
 export default function StaircaseBackground() {
   const [reduced, setReduced] = useState(false)
   const [visible, setVisible] = useState(true)
+  // Hero-only atmosphere: it fades out as the first section arrives, and stops rendering once gone.
+  const [onHero, setOnHero] = useState(true)
+  const root = useRef<HTMLDivElement>(null)
   useEffect(() => {
     setReduced(window.matchMedia('(prefers-reduced-motion: reduce)').matches)
     const onVis = () => setVisible(document.visibilityState === 'visible')
     document.addEventListener('visibilitychange', onVis)
-    return () => document.removeEventListener('visibilitychange', onVis)
+    const fade = () => {
+      const h = window.innerHeight
+      const o = Math.max(0, Math.min(1, 1 - scrollState.y / (h * 0.9)))
+      if (root.current) root.current.style.opacity = String(o * 0.5)
+      setOnHero(o > 0)
+    }
+    fade()
+    const off = onScroll(fade)
+    window.addEventListener('scroll', fade, { passive: true })
+    return () => {
+      document.removeEventListener('visibilitychange', onVis)
+      window.removeEventListener('scroll', fade)
+      off()
+    }
   }, [])
 
   return (
-    <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-[#060a17]">
-      <div className="absolute inset-0 bg-ember-dark" />
+    <div ref={root} aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden" style={{ opacity: 0.5 }}>
       <Canvas
         className="!absolute inset-0 animate-fade-in"
         dpr={1}
-        frameloop={visible ? 'always' : 'never'}
+        frameloop={visible && onHero ? 'always' : 'never'}
         camera={{ fov: 50, near: 0.1, far: 60, position: [1.3, 5, 0] }}
         gl={{ antialias: true, powerPreference: 'high-performance' }}
       >
@@ -330,7 +345,7 @@ export default function StaircaseBackground() {
         </Environment>
       </Canvas>
       {/* readability scrim: darker where text lives, lets the steel and aurora glow at the edges */}
-      <div className="absolute inset-0 bg-[radial-gradient(110%_80%_at_35%_45%,rgba(6,10,23,0.6)_0%,rgba(6,10,23,0.3)_55%,rgba(6,10,23,0.65)_100%)]" />
+      <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[#070a12]" />
     </div>
   )
 }

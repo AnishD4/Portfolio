@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next'
-import { JetBrains_Mono } from 'next/font/google'
+import { Instrument_Serif, JetBrains_Mono } from 'next/font/google'
 import localFont from 'next/font/local'
 import './globals.css'
 import Header from '@/components/layout/Header'
@@ -7,14 +7,15 @@ import Footer from '@/components/layout/Footer'
 import SmoothScroll from '@/components/SmoothScroll'
 import KonamiCode from '@/components/ui/KonamiCode'
 import ClientVisuals from '@/components/visuals/ClientVisuals'
+import Preloader, { PRELOAD_SCRIPT } from '@/components/visuals/Preloader'
 import SoundLayer from '@/components/effects/SoundLayer'
-import GlassGlint from '@/components/effects/GlassGlint'
 import Analytics from '@/components/Analytics'
 import JsonLd from '@/components/seo/JsonLd'
 import { SITE, SITE_URL, absoluteUrl } from '@/lib/site'
+import { honors, publications } from '@/lib/content'
 
-// Fontshare (ITF Free Font License) — self-hosted, fetched by scripts/fetch-fonts.mjs
-const clash = localFont({ src: './fonts/ClashDisplay-Variable.woff2', weight: '200 700', variable: '--font-display', display: 'swap' })
+// Instrument Serif (OFL) for display, Satoshi (Fontshare, self-hosted — see scripts/fetch-fonts.mjs) for text
+const serif = Instrument_Serif({ subsets: ['latin'], weight: '400', style: ['normal', 'italic'], variable: '--font-serif', display: 'swap' })
 const satoshi = localFont({ src: './fonts/Satoshi-Variable.woff2', weight: '300 900', variable: '--font-body', display: 'swap' })
 const jetbrainsMono = JetBrains_Mono({ subsets: ['latin'], variable: '--font-mono', display: 'swap' })
 
@@ -24,9 +25,9 @@ export const metadata: Metadata = {
   description: SITE.description,
   applicationName: `${SITE.name} Portfolio`,
   keywords: [
-    'Atharv Dhore', 'AI researcher', 'machine learning', 'computational biology', 'cybersecurity',
-    'full-stack developer', 'Northern Virginia', 'Lightridge High School', 'Academies of Loudoun',
-    'hackathon', 'Next.js', 'React', 'hantavirus research', 'deep learning',
+    'Atharv Dhore', 'Anish Dhore', 'Atharv Dhore portfolio', 'machine learning', 'medical imaging', 'U-Net',
+    'computational biology', 'cybersecurity', 'CyberPatriot', 'Aldie Virginia', 'Lightridge High School',
+    'Academies of Loudoun', 'hantavirus research', 'Ang-1 Tie2', 'Virginia Tech Governor\'s School', 'hackathon',
   ],
   authors: [{ name: SITE.name, url: SITE_URL }],
   creator: SITE.name,
@@ -50,7 +51,7 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  themeColor: '#060a17',
+  themeColor: '#070a12',
   colorScheme: 'dark',
 }
 
@@ -58,21 +59,44 @@ const person = {
   '@type': 'Person',
   '@id': absoluteUrl('/#person'),
   name: SITE.name,
+  alternateName: SITE.alternateName,
+  givenName: 'Atharv',
+  familyName: 'Dhore',
   url: SITE_URL,
   image: absoluteUrl(SITE.image),
   email: `mailto:${SITE.email}`,
-  jobTitle: 'AI Researcher & Full-Stack Developer',
+  jobTitle: 'Student Researcher & Developer',
   description: SITE.shortDescription,
-  address: { '@type': 'PostalAddress', addressRegion: 'VA', addressCountry: 'US' },
-  alumniOf: { '@type': 'EducationalOrganization', name: SITE.school },
-  knowsAbout: ['Machine Learning', 'Cybersecurity', 'Computational Biology', 'React', 'Next.js', 'Python'],
-  award: [
-    '1st Place Spark Sphere Hackathon',
-    '1st Place Magic Mind Hackathon',
-    'Top 5% National Cyber Skyline',
-    '1st Place Virginia High School Cyber Cup',
+  address: { '@type': 'PostalAddress', addressLocality: 'Aldie', addressRegion: 'VA', addressCountry: 'US' },
+  affiliation: [
+    { '@type': 'HighSchool', name: SITE.school, address: { '@type': 'PostalAddress', addressLocality: 'Aldie', addressRegion: 'VA' } },
+    { '@type': 'EducationalOrganization', name: 'Academies of Loudoun' },
   ],
+  knowsAbout: ['Machine Learning', 'Medical Image Segmentation', 'Computational Biology', 'Cybersecurity', 'Virology', 'Python', 'React'],
+  award: honors.flatMap((g) => g.items.map((h) => `${h.rank} — ${h.title}`)),
   sameAs: [SITE.links.linkedin, SITE.links.github],
+}
+
+const articles = publications.map((p, i) => ({
+  '@type': 'ScholarlyArticle',
+  '@id': absoluteUrl(`/#publication-${i + 1}`),
+  headline: p.title.length > 110 ? `${p.title.slice(0, 107)}…` : p.title,
+  name: p.title,
+  abstract: p.summary,
+  datePublished: p.year,
+  author: { '@id': absoluteUrl('/#person') },
+  publisher: { '@type': 'Organization', name: p.venue.split(' · ')[0].replace(/,.*$/, '') },
+  url: p.link.href,
+  sameAs: p.link.href,
+}))
+
+const profilePage = {
+  '@type': 'ProfilePage',
+  '@id': absoluteUrl('/#profile'),
+  url: SITE_URL,
+  name: SITE.title,
+  mainEntity: { '@id': absoluteUrl('/#person') },
+  dateModified: '2026-12-27',
 }
 
 const organization = {
@@ -100,8 +124,10 @@ const website = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`dark ${clash.variable} ${satoshi.variable} ${jetbrainsMono.variable}`}>
-      <body className="min-h-screen font-body text-[#eef0f6]">
+    <html lang="en" suppressHydrationWarning className={`dark ${serif.variable} ${satoshi.variable} ${jetbrainsMono.variable}`}>
+      <body className="min-h-screen font-body text-paper">
+        <script dangerouslySetInnerHTML={{ __html: PRELOAD_SCRIPT }} />
+        <Preloader />
         <a
           href="#main"
           className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-white focus:px-4 focus:py-2 focus:text-black"
@@ -112,14 +138,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <ClientVisuals />
           <KonamiCode />
           <SoundLayer />
-          <GlassGlint />
           <Header />
           <main id="main" className="relative min-h-screen">
             {children}
           </main>
           <Footer />
         </SmoothScroll>
-        <JsonLd data={{ '@context': 'https://schema.org', '@graph': [person, organization, website] }} />
+        <JsonLd data={{ '@context': 'https://schema.org', '@graph': [profilePage, person, organization, website, ...articles] }} />
         <Analytics />
       </body>
     </html>

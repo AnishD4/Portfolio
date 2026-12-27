@@ -1,25 +1,16 @@
-import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
+import { createHmac, timingSafeEqual } from 'node:crypto'
 import { serverSecret } from './serverSecret'
+import { currentWeek, flagOf, itemFor } from './ctfBank'
 
 /**
  * The secret 3-level CTF (opened from the easter egg). Server-only.
  *
- * Answers are stored as SHA-256 hashes so they never ship to the browser. Each solved level returns a
- * signed token; level n can only be submitted with level n-1's token, and level 3's token unlocks the
- * journal (/journal) for 30 days.
+ * Challenges come from the weekly-rotating bank in lib/ctfBank. Each solved level returns a signed
+ * token; level n can only be submitted with level n-1's token, and level 3's token unlocks the journal
+ * (/journal) for 30 days. Tokens don't depend on the week, so progress carries over a rollover.
  */
 
 export const LEVELS = 3
-
-/** sha256 of each normalised answer (the inside of flag{...}) */
-const ANSWERS: Record<number, string> = {
-  1: '9c0d486fc648153f1c8355dbf01ad770b72486b55c5ae77d60bc9f3f607d457c',
-  2: 'b4225f5eb485d552e96eb7fa9a3ace75c6a85c9a8831c45520e39d06fb05d15a',
-  3: 'd63c10e0a05512db99c6c8db53d6fd71b858513dd5a6a1f30a17160701d445b3',
-}
-
-/** Level 2's flag is served (on purpose) in a response header by /api/ctf/debug */
-export const LEVEL2_HEADER_FLAG = 'flag{headers_tell_tales}'
 
 const DAY = 24 * 60 * 60 * 1000
 const secret = () => process.env.CTF_SECRET || serverSecret('ctf')
@@ -32,11 +23,22 @@ export function normaliseFlag(input: string) {
     .replace(/[\s-]+/g, '_')
 }
 
-export function checkFlag(level: number, input: string) {
-  const expected = ANSWERS[level]
-  if (!expected) return false
-  const digest = createHash('sha256').update(normaliseFlag(input)).digest('hex')
-  return timingSafeEqual(Buffer.from(digest), Buffer.from(expected))
+const same = (a: string, b: string) => {
+  const x = Buffer.from(a)
+  const y = Buffer.from(b)
+  return x.length === y.length && timingSafeEqual(x, y)
+}
+
+/**
+ * Check a flag for `level`. Accepts this week's challenge, and last week's for anyone who loaded it just
+ * before Monday's rollover (`week` is the week the player's challenge came from).
+ */
+export function checkFlag(level: number, input: string, week?: number) {
+  if (level < 1 || level > LEVELS) return false
+  const now = currentWeek()
+  const weeks = week === now - 1 ? [now, now - 1] : [now]
+  const given = normaliseFlag(input)
+  return weeks.some((w) => same(given, normaliseFlag(flagOf(itemFor(level as 1 | 2 | 3, w)))))
 }
 
 const sign = (payload: string) => createHmac('sha256', secret()).update(payload).digest('base64url')

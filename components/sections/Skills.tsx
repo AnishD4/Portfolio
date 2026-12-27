@@ -1,58 +1,57 @@
-'use client'
-
-import { Bot, Brain, Code2, FlaskConical, Monitor, Shield, Sigma, Users, Wrench } from 'lucide-react'
-import SectionHeading from '@/components/ui/SectionHeading'
-import Reveal from '@/components/ui/Reveal'
-
-const skillCategories = [
-  { title: 'Programming Languages', icon: Code2, skills: ['Java', 'Python', 'JavaScript (React)', 'HTML', 'C++'] },
-  { title: 'Technologies & Tools', icon: Wrench, skills: ['Arduinos', 'VEX', 'FRC', 'Cyber Security', 'CISCO'] },
-  {
-    title: 'Development Tools',
-    icon: Monitor,
-    skills: ['Eclipse', 'IntelliJ', 'Visual Studios', 'OnShape', 'Desmos', 'Scratch', 'Google Sheets', 'Canva'],
-  },
-  { title: 'Cybersecurity Tools', icon: Shield, skills: ['Wireshark', 'BurpSuite', 'Hashcat'] },
-  { title: 'AI & Productivity', icon: Bot, skills: ['ChatGPT', 'Gemini', 'CoPilot', 'DeepSeek', 'Perplexity'] },
-  { title: 'Math & Science', icon: Sigma, skills: ['Algebra 2/Trigonometry', 'Physics', 'Biology', 'Computer Science'] },
-  { title: 'Lab Skills', icon: FlaskConical, skills: ['Microscopy', 'Data Recording & Analysis', 'Conclusions'] },
-  { title: 'Operating Systems', icon: Brain, skills: ['Linux Mint', 'Ubuntu', 'Windows'] },
-  { title: 'Soft Skills', icon: Users, skills: ['Public Speaking', 'Leadership', 'Communication', 'Team Organization'] },
-]
-
-const ACCENTS = ['#ff4655', '#7fa7ff', '#a9c1ff', '#e3e9f6', '#5d7cff']
+import Section from '@/components/ui/Section'
+import { Rise } from '@/components/ui/Motion'
+import { education, skills } from '@/lib/content'
 
 export default function Skills() {
   return (
-    <section id="skills" className="section-container">
-      <SectionHeading index="03" eyebrow="Skills" title="Technical skills." />
-
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {skillCategories.map((cat, i) => {
-          const accent = ACCENTS[i % ACCENTS.length]
-          const Icon = cat.icon
-          return (
-            <Reveal key={cat.title} clip delay={(i % 3) * 0.06} className="glass-card is-interactive p-6">
-              <div className="mb-4 flex items-center gap-3">
-                <span
-                  className="grid h-9 w-9 place-items-center rounded-xl"
-                  style={{ background: `${accent}22`, color: accent, boxShadow: `inset 1px 1px 0 ${accent}55` }}
-                >
-                  <Icon className="h-[18px] w-[18px]" />
-                </span>
-                <h3 className="font-semibold text-white">{cat.title}</h3>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {cat.skills.map((s) => (
-                  <span key={s} className="chip">
-                    {s}
-                  </span>
-                ))}
-              </div>
-            </Reveal>
-          )
-        })}
+    <Section id="skills" number="07" label="Toolkit & schooling" title="What I work with." aside="Updated Dec 2026">
+      <div className="grid grid-cols-2 gap-x-6 gap-y-12 md:grid-cols-5">
+        {skills.map((g, i) => (
+          <Rise key={g.group} delay={i * 0.05}>
+            <h3 className="meta border-b border-rule pb-3 text-paper">{g.group}</h3>
+            <ul className="mt-4 space-y-2 text-paper/80">
+              {g.items.map((s) => (
+                <li key={s}>{s}</li>
+              ))}
+            </ul>
+          </Rise>
+        ))}
       </div>
-    </section>
+
+      <div id="education" className="mt-28 grid grid-cols-12 gap-x-6 gap-y-10 border-t border-rule-strong pt-10 md:mt-36">
+        <div className="col-span-12 md:col-span-5">
+          <p className="meta">Education</p>
+          <h3 className="display mt-6 text-[clamp(2.4rem,4vw,4rem)] text-paper">{education.school}</h3>
+          <p className="mt-4 text-paper/80">{education.program}</p>
+          <p className="mt-1 text-paper-dim">{education.pathway}</p>
+          <dl className="mt-10 flex gap-14">
+            <div>
+              <dt className="meta">GPA</dt>
+              <dd className="mt-1 font-serif text-4xl text-paper">{education.gpa}</dd>
+            </div>
+            <div>
+              <dt className="meta">Graduating</dt>
+              <dd className="mt-1 font-serif text-4xl text-paper">{education.graduation}</dd>
+            </div>
+          </dl>
+        </div>
+        <div className="col-span-12 sm:col-span-6 md:col-span-3 md:col-start-7">
+          <p className="meta border-b border-rule pb-3 text-paper">Coursework</p>
+          <ul className="mt-4 space-y-2 text-paper/80">
+            {education.coursework.map((c) => (
+              <li key={c}>{c}</li>
+            ))}
+          </ul>
+        </div>
+        <div className="col-span-12 sm:col-span-6 md:col-span-3">
+          <p className="meta border-b border-rule pb-3 text-paper">Certifications</p>
+          <ul className="mt-4 space-y-2 text-paper/80">
+            {education.certifications.map((c) => (
+              <li key={c}>{c}</li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </Section>
   )
 }

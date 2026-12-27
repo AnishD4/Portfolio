@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { isAdmin } from '@/lib/adminAuth'
-import { StorageNotConfigured, addEntry, deleteEntry, listEntries, parseEntryInput, updateEntry } from '@/lib/journal'
+import { StorageNotConfigured, addEntry, deleteEntry, listComments, listEntries, parseEntryInput, updateEntry } from '@/lib/journal'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -23,7 +23,11 @@ async function readBody(req: NextRequest) {
 export async function GET(req: NextRequest) {
   if (!isAdmin(req)) return unauthorized()
   try {
-    return NextResponse.json({ ok: true, entries: await listEntries() }, { headers: { 'Cache-Control': 'no-store' } })
+    const [entries, comments] = await Promise.all([listEntries(), listComments()])
+    return NextResponse.json(
+      { ok: true, entries: entries.map((e) => ({ ...e, comments: comments[e.id] || [] })) },
+      { headers: { 'Cache-Control': 'no-store' } }
+    )
   } catch (err) {
     return failed(err)
   }

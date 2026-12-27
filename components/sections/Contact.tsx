@@ -1,143 +1,152 @@
 'use client'
 
 import { useState } from 'react'
-import { ArrowUpRight, Download, Github, Linkedin, Mail, Phone, Send } from 'lucide-react'
-import SectionHeading from '@/components/ui/SectionHeading'
-import Reveal from '@/components/ui/Reveal'
-import GlassButton from '@/components/ui/GlassButton'
+import Section from '@/components/ui/Section'
+import { Magnetic, Rise } from '@/components/ui/Motion'
 import { play } from '@/lib/sound'
 import { SITE } from '@/lib/site'
 
-const LINKS = [
-  { icon: Linkedin, label: 'linkedin.com/in/atharv-dhore', href: SITE.links.linkedin, external: true },
-  { icon: Mail, label: SITE.email, href: `mailto:${SITE.email}` },
-  { icon: Phone, label: SITE.phone, href: `tel:${SITE.phone}` },
-  { icon: Github, label: 'github.com/AnishD4', href: SITE.links.github, external: true },
+const SUBJECTS = ['General Inquiry', 'Research Discussion', 'Collaboration', 'Hackathon Team', 'Hire Me']
+const EMPTY = { name: '', email: '', company: '', subject: SUBJECTS[0], message: '' }
+
+const ELSEWHERE = [
+  { label: 'LinkedIn', href: SITE.links.linkedin },
+  { label: 'GitHub', href: SITE.links.github },
+  { label: 'Résumé (PDF)', href: SITE.resume },
+  { label: 'Résumé (DOCX)', href: '/Atharv_Dhore_Resume.docx' },
 ]
 
-const EMPTY = { name: '', company: '', email: '', subject: 'General Inquiry', message: '' }
-
 export default function Contact() {
-  const [formData, setFormData] = useState(EMPTY)
+  const [form, setForm] = useState(EMPTY)
   const [honeypot, setHoneypot] = useState('')
-  const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle')
-  const [errorMessage, setErrorMessage] = useState('')
+  const [status, setStatus] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle')
+  const [error, setError] = useState('')
+  const [copied, setCopied] = useState(false)
 
   const set = (k: keyof typeof EMPTY) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
-    setFormData((f) => ({ ...f, [k]: e.target.value }))
+    setForm((f) => ({ ...f, [k]: e.target.value }))
 
-  const fail = (msg: string) => {
-    setStatus('error')
-    setErrorMessage(msg)
-    play('error')
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(SITE.email)
+      setCopied(true)
+      play('pop')
+      window.setTimeout(() => setCopied(false), 1800)
+    } catch {
+      window.location.href = `mailto:${SITE.email}`
+    }
   }
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault()
-    setStatus('loading')
-    setErrorMessage('')
+    setStatus('sending')
+    setError('')
     try {
       const res = await fetch('/api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...formData, website: honeypot }),
+        body: JSON.stringify({ ...form, website: honeypot }),
       })
       const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string }
-      if (!res.ok || !data.ok) return fail(data.error || 'Something went wrong. Please try again.')
-      setStatus('success')
+      if (!res.ok || !data.ok) throw new Error(data.error || 'Something went wrong — please try again.')
+      setStatus('sent')
       play('success')
-      setFormData(EMPTY)
-    } catch {
-      fail(`Network error — please email ${SITE.email} directly.`)
+      setForm(EMPTY)
+    } catch (err) {
+      setStatus('error')
+      setError(err instanceof Error && err.message !== 'Failed to fetch' ? err.message : `Network error — please email ${SITE.email} directly.`)
+      play('error')
     }
   }
 
   return (
-    <section id="contact" className="section-container">
-      <SectionHeading index="09" eyebrow="Contact" title="Let's build something." />
-
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-5">
-        <Reveal className="glass-card flex flex-col p-8 lg:col-span-2">
-          <h3 className="font-display text-2xl font-bold text-white">Get in touch</h3>
-          <p className="mt-2 text-white/55">Hackathon teams, research, collaborations — my inbox is open.</p>
-          <ul className="mt-8 space-y-2">
-            {LINKS.map(({ icon: Icon, label, href, external }) => (
-              <li key={href}>
+    <Section id="contact" number="08" label="Contact" title="Say hello." aside="Inbox open">
+      <div className="grid grid-cols-12 gap-x-6 gap-y-16">
+        <div className="col-span-12 lg:col-span-6">
+          <p className="max-w-[40ch] text-lg leading-snug text-paper/80">
+            Research questions, hackathon teams, internships, or a good CTF — write and I’ll get back to you.
+          </p>
+          <div className="mt-10">
+            <Magnetic strength={0.15}>
+              <button
+                type="button"
+                onClick={copy}
+                data-cursor={copied ? 'Copied' : 'Copy'}
+                data-sound="off"
+                className="ulink break-all text-left font-serif text-[clamp(1.9rem,4.4vw,4.2rem)] leading-tight text-paper"
+              >
+                {SITE.email}
+              </button>
+            </Magnetic>
+            <p className="meta mt-3 h-4" aria-live="polite">
+              {copied ? 'Copied to clipboard' : 'Click to copy'}
+            </p>
+          </div>
+          <ul className="mt-14 border-t border-rule">
+            {ELSEWHERE.map((l) => (
+              <li key={l.label} className="border-b border-rule">
                 <a
-                  href={href}
-                  target={external ? '_blank' : undefined}
-                  rel={external ? 'noopener noreferrer' : undefined}
-                  className="group flex items-center gap-3 rounded-2xl px-3 py-2.5 text-white/75 transition-colors hover:bg-white/[0.07] hover:text-white"
+                  href={l.href}
+                  target={l.href.startsWith('http') ? '_blank' : undefined}
+                  rel={l.href.startsWith('http') ? 'noopener noreferrer me' : undefined}
+                  className="group flex items-center justify-between py-4 text-paper transition-[padding] duration-500 hover:pl-3"
                 >
-                  <span className="grid h-9 w-9 place-items-center rounded-xl bg-white/[0.07] shadow-[inset_1px_1px_0_rgba(255,255,255,0.15)]">
-                    <Icon className="h-4 w-4" />
-                  </span>
-                  <span className="truncate text-sm">{label}</span>
-                  <ArrowUpRight className="ml-auto h-4 w-4 opacity-0 transition-opacity group-hover:opacity-60" />
+                  {l.label}
+                  <span className="text-paper-dim transition-transform duration-500 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-paper">↗</span>
                 </a>
               </li>
             ))}
           </ul>
-          <div className="mt-auto pt-8">
-            <GlassButton href="/Atharv_Dhore_Resume.docx" download size="sm">
-              <Download className="h-4 w-4" /> Résumé (.docx)
-            </GlassButton>
-          </div>
-        </Reveal>
+        </div>
 
-        <Reveal delay={0.08} className="glass-card p-8 lg:col-span-3">
-          <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <Rise className="col-span-12 lg:col-span-5 lg:col-start-8">
+          <form onSubmit={submit} className="grid grid-cols-1 gap-8 sm:grid-cols-2">
             <label className="block">
-              <span className="mb-1.5 block text-xs font-medium text-white/55">Name *</span>
-              <input required name="name" autoComplete="name" maxLength={80} value={formData.name} onChange={set('name')} className="field" placeholder="Your name" />
+              <span className="meta">Name</span>
+              <input required name="name" autoComplete="name" maxLength={80} value={form.name} onChange={set('name')} className="line-field" placeholder="Your name" />
             </label>
             <label className="block">
-              <span className="mb-1.5 block text-xs font-medium text-white/55">Email *</span>
-              <input type="email" required name="email" autoComplete="email" maxLength={160} value={formData.email} onChange={set('email')} className="field" placeholder="you@email.com" />
+              <span className="meta">Email</span>
+              <input required type="email" name="email" autoComplete="email" maxLength={160} value={form.email} onChange={set('email')} className="line-field" placeholder="you@domain.com" />
             </label>
             <label className="block">
-              <span className="mb-1.5 block text-xs font-medium text-white/55">Company</span>
-              <input name="company" autoComplete="organization" maxLength={120} value={formData.company} onChange={set('company')} className="field" placeholder="Company or organization" />
+              <span className="meta">Organisation (optional)</span>
+              <input name="company" autoComplete="organization" maxLength={120} value={form.company} onChange={set('company')} className="line-field" placeholder="School, lab or company" />
             </label>
             <label className="block">
-              <span className="mb-1.5 block text-xs font-medium text-white/55">Subject</span>
-              <select value={formData.subject} onChange={set('subject')} className="field appearance-none">
-                {['General Inquiry', 'Collaboration', 'Hackathon Team', 'Research Discussion', 'Hire Me'].map((o) => (
-                  <option key={o} className="bg-[#0b1226]">
+              <span className="meta">About</span>
+              <select value={form.subject} onChange={set('subject')} className="line-field appearance-none">
+                {SUBJECTS.map((o) => (
+                  <option key={o} className="bg-ink">
                     {o}
                   </option>
                 ))}
               </select>
             </label>
             <label className="block sm:col-span-2">
-              <span className="mb-1.5 block text-xs font-medium text-white/55">Message *</span>
-              <textarea required minLength={10} maxLength={4000} name="message" rows={5} value={formData.message} onChange={set('message')} className="field resize-none" placeholder="Leave a message…" />
+              <span className="meta">Message</span>
+              <textarea required minLength={10} maxLength={4000} name="message" rows={4} value={form.message} onChange={set('message')} className="line-field resize-none" placeholder="What’s on your mind?" />
             </label>
-            {/* Honeypot — hidden from people, filled by bots */}
-            <input
-              type="text"
-              name="website"
-              value={honeypot}
-              onChange={(e) => setHoneypot(e.target.value)}
-              className="hidden"
-              tabIndex={-1}
-              autoComplete="off"
-              aria-hidden
-            />
-
-            <div className="flex flex-wrap items-center gap-4 sm:col-span-2">
-              <GlassButton type="submit" tone="ember" disabled={status === 'loading'}>
-                <Send className="h-4 w-4" />
-                {status === 'loading' ? 'Sending…' : 'Send message'}
-              </GlassButton>
+            <input type="text" name="website" value={honeypot} onChange={(e) => setHoneypot(e.target.value)} className="hidden" tabIndex={-1} autoComplete="off" aria-hidden />
+            <div className="flex flex-wrap items-center justify-between gap-4 sm:col-span-2">
               <p role="status" aria-live="polite" className="text-sm">
-                {status === 'success' && <span className="text-[#a9c1ff]">Thanks! Your message has been sent.</span>}
-                {status === 'error' && <span className="text-[#ff8a80]">{errorMessage || 'Something went wrong. Please try again.'}</span>}
+                {status === 'sent' && <span className="text-paper">Sent — thank you.</span>}
+                {status === 'error' && <span className="text-accent">{error}</span>}
               </p>
+              <Magnetic>
+                <button
+                  type="submit"
+                  disabled={status === 'sending'}
+                  className="group inline-flex items-center gap-3 rounded-full border border-rule-strong px-7 py-3.5 text-paper transition-colors duration-500 hover:border-paper hover:bg-paper hover:text-ink disabled:opacity-50"
+                >
+                  {status === 'sending' ? 'Sending…' : 'Send message'}
+                  <span className="transition-transform duration-500 group-hover:translate-x-1">→</span>
+                </button>
+              </Magnetic>
             </div>
           </form>
-        </Reveal>
+        </Rise>
       </div>
-    </section>
+    </Section>
   )
 }

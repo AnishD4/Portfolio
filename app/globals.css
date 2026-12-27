@@ -5,7 +5,17 @@
 /* ───────────────────────── Base ───────────────────────── */
 @layer base {
   :root {
-    --bg: #060a17;
+    /* Editorial palette: one ink, one paper, one accent. Depth comes from type and rules, not glow. */
+    --bg: #070a12;
+    --bg-raised: #0c111d;
+    --paper: #ece7dc;
+    --paper-dim: #9c9a94;
+    --paper-faint: #5f6068;
+    --rule: rgba(236, 231, 220, 0.12);
+    --rule-strong: rgba(236, 231, 220, 0.28);
+    --accent: #e23a3f;
+    --font-display: var(--font-serif);
+    /* legacy names (admin / journal / CTF overlay) */
     --ink: #eef0f6;
     --ink-dim: #9aa1b5;
     --line: rgba(255, 255, 255, 0.08);
@@ -20,8 +30,13 @@
 
   html {
     background: var(--bg);
-    color: var(--ink);
+    color: var(--paper);
     -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    font-feature-settings: 'ss01', 'kern';
+  }
+  body {
+    background: var(--bg);
   }
 
   /* Lenis handles smooth scrolling; native smooth would fight it */
@@ -34,12 +49,12 @@
   }
 
   ::selection {
-    background: rgba(255,70,85, 0.35);
-    color: #fff;
+    background: var(--accent);
+    color: var(--paper);
   }
 
   :focus-visible {
-    outline: 2px solid var(--sky);
+    outline: 1px solid var(--paper);
     outline-offset: 3px;
     border-radius: 8px;
   }
@@ -215,12 +230,12 @@
   width: 10px;
 }
 ::-webkit-scrollbar-track {
-  background: #060a17;
+  background: var(--bg);
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.14);
+  background: rgba(236, 231, 220, 0.16);
   border-radius: 999px;
-  border: 2px solid #060a17;
+  border: 3px solid var(--bg);
 }
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(255, 255, 255, 0.26);
@@ -261,10 +276,6 @@
   opacity: 1;
 }
 
-/* Clash Display ships a narrow word space; open it up for display text */
-.font-display {
-  word-spacing: 0.14em;
-}
 
 /* Avatar State (Konami) — a short, heavy screen shake */
 .avatar-shake #main,
@@ -276,4 +287,117 @@
   20%, 80% { transform: translate3d(4px, -2px, 0); }
   30%, 50%, 70% { transform: translate3d(-7px, 3px, 0); }
   40%, 60% { transform: translate3d(7px, -3px, 0); }
+}
+
+/* ───────────────────── Editorial system ───────────────────── */
+@layer components {
+  .wrap {
+    @apply mx-auto w-full max-w-[1440px] px-5 sm:px-8 lg:px-12;
+  }
+  .rule {
+    border-color: var(--rule);
+  }
+  /* small uppercase metadata, the only place mono is used */
+  .meta {
+    @apply font-mono text-[11px] uppercase tracking-[0.14em];
+    color: var(--paper-dim);
+  }
+  .serif {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    letter-spacing: -0.015em;
+  }
+  .display {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    line-height: 0.92;
+    letter-spacing: -0.03em;
+  }
+  /* text link: hairline underline that redraws left→right on hover */
+  .ulink {
+    background-image: linear-gradient(currentColor, currentColor), linear-gradient(var(--rule-strong), var(--rule-strong));
+    background-size: 0% 1px, 100% 1px;
+    background-position: 0 100%, 0 100%;
+    background-repeat: no-repeat;
+    padding-bottom: 2px;
+    transition: background-size 0.6s cubic-bezier(0.65, 0, 0.35, 1);
+  }
+  .ulink:hover,
+  .ulink:focus-visible {
+    background-size: 100% 1px, 100% 1px;
+  }
+  /* bare-line form fields */
+  .line-field {
+    @apply w-full bg-transparent py-3 text-base outline-none transition-colors;
+    color: var(--paper);
+    border-bottom: 1px solid var(--rule-strong);
+  }
+  .line-field::placeholder {
+    color: var(--paper-faint);
+  }
+  .line-field:focus {
+    border-color: var(--paper);
+  }
+}
+
+/* film grain over everything — breaks up flat fills the way print does */
+.grain {
+  pointer-events: none;
+  position: fixed;
+  inset: -50%;
+  z-index: 60;
+  opacity: 0.06;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation: grain 1.2s steps(6) infinite;
+}
+@keyframes grain {
+  0% { transform: translate(0, 0); }
+  20% { transform: translate(-3%, 2%); }
+  40% { transform: translate(2%, -3%); }
+  60% { transform: translate(-2%, -1%); }
+  80% { transform: translate(3%, 3%); }
+  100% { transform: translate(0, 0); }
+}
+
+/* custom cursor: hide the system pointer only once ours is mounted */
+html.has-cursor,
+html.has-cursor a,
+html.has-cursor button {
+  cursor: none;
+}
+html.has-cursor input,
+html.has-cursor textarea,
+html.has-cursor select {
+  cursor: text;
+}
+
+@keyframes ticker {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
+}
+.ticker {
+  animation: ticker var(--ticker-speed, 50s) linear infinite;
+}
+.ticker-wrap:hover .ticker {
+  animation-play-state: paused;
+}
+
+@keyframes eq {
+  from { transform: scaleY(0.35); }
+  to { transform: scaleY(1); }
+}
+[class*='animate-[eq'] {
+  transform-origin: bottom;
+}
+
+/* first-visit intro (see components/visuals/Preloader) */
+html.no-preload #preloader {
+  display: none;
+}
+.cursor-dot[data-mode='label'] .cursor-label {
+  opacity: 1;
+}
+@keyframes preload-rise {
+  from { transform: translateY(105%); }
+  to { transform: translateY(0); }
 }

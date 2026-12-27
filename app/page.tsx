@@ -1,13 +1,12 @@
 import type { Metadata } from 'next'
 import Hero from '@/components/sections/Hero'
+import Ticker from '@/components/sections/Ticker'
 import About from '@/components/sections/About'
-import Education from '@/components/sections/Education'
-import Skills from '@/components/sections/Skills'
-import Experience from '@/components/sections/Experience'
-import Projects from '@/components/sections/Projects'
 import Research from '@/components/sections/Research'
-import Activities from '@/components/sections/Activities'
+import Projects from '@/components/sections/Projects'
+import Experience from '@/components/sections/Experience'
 import Honors from '@/components/sections/Honors'
+import Skills from '@/components/sections/Skills'
 import Contact from '@/components/sections/Contact'
 import JsonLd from '@/components/seo/JsonLd'
 import { SITE, breadcrumbJsonLd } from '@/lib/site'
@@ -22,14 +21,13 @@ export default function Home() {
   return (
     <>
       <Hero />
+      <Ticker />
       <About />
-      <Education />
-      <Skills />
-      <Experience />
-      <Projects />
       <Research />
-      <Activities />
+      <Projects />
+      <Experience />
       <Honors />
+      <Skills />
       <Contact />
       <JsonLd data={breadcrumbJsonLd([{ name: 'Home', path: '/' }])} />
     </>

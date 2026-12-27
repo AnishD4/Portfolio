@@ -1,72 +1,60 @@
 'use client'
 
 import Link from 'next/link'
-import dynamic from 'next/dynamic'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { Menu, Volume2, VolumeX, X } from 'lucide-react'
-import LiquidGlass from '@/components/ui/LiquidGlass'
-import WebGLSafe from '@/components/visuals/WebGLSafe'
 import { isSoundEnabled, play, setSoundEnabled, subscribeSound } from '@/lib/sound'
 import { SECRET_EVENT } from '@/components/ui/KonamiCode'
+import { EASE, EASE_OUT, useLocalTime } from '@/components/ui/Motion'
+import { SITE } from '@/lib/site'
 
-const LogoFallback = () => (
-  // eslint-disable-next-line @next/next/no-img-element
-  <img src="/icon.svg" alt="" width={30} height={30} className="h-[30px] w-[30px] rounded-lg" />
-)
-const LiquidLogo = dynamic(() => import('@/components/visuals/LiquidLogo'), { ssr: false, loading: LogoFallback })
-
-const navLinks = [
-  { href: '/#about', label: 'About' },
-  { href: '/#skills', label: 'Skills' },
-  { href: '/#experience', label: 'Experience' },
-  { href: '/#projects', label: 'Projects' },
-  { href: '/#research', label: 'Research' },
-  { href: '/#honors', label: 'Honors' },
-  { href: '/#contact', label: 'Contact' },
-]
-const mobileExtra = [
-  { href: '/#education', label: 'Education' },
-  { href: '/#activities', label: 'Activities' },
+const NAV = [
+  { href: '/#about', label: 'Profile', n: '01' },
+  { href: '/#research', label: 'Research', n: '02' },
+  { href: '/#work', label: 'Work', n: '03' },
+  { href: '/#experience', label: 'Experience', n: '04' },
+  { href: '/#honors', label: 'Recognition', n: '06' },
+  { href: '/#contact', label: 'Contact', n: '08' },
 ]
 
 export default function Header() {
-  const [mobileOpen, setMobileOpen] = useState(false)
-  const [progress, setProgress] = useState(0)
-  const [activeId, setActiveId] = useState<string | null>(null)
+  const [open, setOpen] = useState(false)
+  const [hidden, setHidden] = useState(false)
   const [sound, setSound] = useState(false)
-  const [scrolled, setScrolled] = useState(false)
-
-  const ids = useMemo(() => [...navLinks, ...mobileExtra].map((l) => l.href.slice(2)), [])
+  const bar = useRef<HTMLSpanElement>(null)
+  const time = useLocalTime(SITE.timezone)
 
   useEffect(() => {
     setSound(isSoundEnabled())
     return subscribeSound(setSound)
   }, [])
 
+  // hide on the way down, return on the way up; thin progress line along the top
   useEffect(() => {
+    let last = window.scrollY
     const onScroll = () => {
+      const y = window.scrollY
       const max = document.documentElement.scrollHeight - window.innerHeight
-      setProgress(max > 0 ? window.scrollY / max : 0)
-      setScrolled(window.scrollY > 24)
+      if (bar.current) bar.current.style.transform = `scaleX(${max > 0 ? y / max : 0})`
+      if (Math.abs(y - last) > 6) {
+        setHidden(y > last && y > 240)
+        last = y
+      }
     }
-    const io = new IntersectionObserver(
-      (entries) => entries.forEach((e) => e.isIntersecting && setActiveId(e.target.id)),
-      { rootMargin: '-45% 0px -50% 0px' }
-    )
-    ids.forEach((id) => {
-      const el = document.getElementById(id)
-      if (el) io.observe(el)
-    })
     window.addEventListener('scroll', onScroll, { passive: true })
     onScroll()
-    return () => {
-      window.removeEventListener('scroll', onScroll)
-      io.disconnect()
-    }
-  }, [ids])
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
 
-  // Easter egg: click/tap the logo 3× quickly → the secret CTF (same as the Konami code)
+  useEffect(() => {
+    document.documentElement.dataset.lock = open ? 'menu' : ''
+    if (!open) delete document.documentElement.dataset.lock
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open])
+
+  // Easter egg: tap the name 3× quickly → the secret CTF (same as the Konami code / typing "hack")
   const taps = useRef<number[]>([])
   const onLogoTap = (e: React.MouseEvent) => {
     const now = Date.now()
@@ -82,109 +70,104 @@ export default function Header() {
     if (sound) {
       play('toggle-off')
       setSoundEnabled(false)
-    } else {
-      setSoundEnabled(true) // plays toggle-on once buffers are ready
-    }
+    } else setSoundEnabled(true)
   }
 
   return (
-    <header className="pointer-events-none fixed inset-x-0 top-0 z-50 flex justify-center px-3 pt-3 sm:pt-4">
-      <LiquidGlass
-        as="div"
-        radius={999}
-        strength={-70}
-        tint={scrolled ? 0.1 : 0.06}
-        className="pointer-events-auto flex w-full max-w-5xl items-center justify-between gap-2 py-2 pl-3 pr-2 transition-[background] sm:pl-4"
+    <>
+      <span ref={bar} aria-hidden className="fixed inset-x-0 top-0 z-[70] h-px origin-left scale-x-0 bg-paper" />
+      <header
+        className={`fixed inset-x-0 top-0 z-50 transition-transform duration-700 [transition-timing-function:cubic-bezier(0.65,0,0.35,1)] ${
+          hidden && !open ? '-translate-y-full' : 'translate-y-0'
+        }`}
       >
-        <Link href="/" onClick={onLogoTap} className="group flex items-center gap-2.5" aria-label="Atharv Dhore — home">
-          <WebGLSafe fallback={<LogoFallback />}>
-            <LiquidLogo size={30} />
-          </WebGLSafe>
-          <span className="font-display text-sm font-semibold tracking-tight text-white sm:text-base">Atharv Dhore</span>
-          <kbd className="hidden rounded-md border border-white/15 px-1.5 py-0.5 font-mono text-[9px] text-white/50 xl:group-hover:inline">
-            click 3× · or type &quot;hack&quot;
-          </kbd>
-        </Link>
-
-        <nav className="hidden items-center gap-0.5 lg:flex" aria-label="Main navigation">
-          {navLinks.map((link) => {
-            const active = activeId === link.href.slice(2)
-            return (
-              <a
-                key={link.href}
-                href={link.href}
-                aria-current={active ? 'true' : undefined}
-                className={`relative rounded-full px-3.5 py-1.5 text-sm transition-colors ${
-                  active ? 'text-white' : 'text-white/60 hover:text-white'
-                }`}
-              >
-                {active && (
-                  <motion.span
-                    layoutId="nav-bubble"
-                    className="absolute inset-0 -z-10 rounded-full bg-white/[0.12] shadow-[inset_1px_1px_0_rgba(255,255,255,0.35),inset_-1px_-1px_0_rgba(255,255,255,0.08)]"
-                    transition={{ type: 'spring', stiffness: 380, damping: 30, mass: 0.8 }}
-                  />
-                )}
-                {link.label}
+        <div className="absolute inset-0 -z-10 bg-gradient-to-b from-[#070a12] via-[#070a12]/70 to-transparent" />
+        <div className="wrap grid grid-cols-12 items-center gap-x-6 py-5">
+          <Link href="/" onClick={onLogoTap} className="col-span-6 md:col-span-3" aria-label="Atharv Dhore — home" data-cursor="Home">
+            <span className="font-serif text-xl text-paper">
+              Atharv Dhore<span className="text-accent">.</span>
+            </span>
+          </Link>
+          <p className="meta col-span-3 hidden tabular-nums md:block">
+            Aldie, VA <span className="ml-2 text-paper">{time}</span>
+          </p>
+          <nav className="col-span-5 hidden justify-end gap-7 lg:flex" aria-label="Main">
+            {NAV.map((l) => (
+              <a key={l.href} href={l.href} className="ulink text-sm text-paper-dim transition-colors hover:text-paper">
+                {l.label}
               </a>
-            )
-          })}
-        </nav>
-
-        <div className="flex items-center gap-1.5">
-          <button
-            onClick={toggleSound}
-            aria-pressed={sound}
-            aria-label={sound ? 'Turn sound effects off' : 'Turn sound effects on'}
-            data-sound="off"
-            className="liquid-press grid h-9 w-9 place-items-center rounded-full text-white/80 transition-colors hover:bg-white/10 hover:text-white"
-          >
-            {sound ? <Volume2 className="h-[18px] w-[18px]" /> : <VolumeX className="h-[18px] w-[18px]" />}
-          </button>
-          <button
-            onClick={() => setMobileOpen((o) => !o)}
-            className="liquid-press grid h-9 w-9 place-items-center rounded-full text-white/80 hover:bg-white/10 lg:hidden"
-            aria-label="Toggle menu"
-            aria-expanded={mobileOpen}
-          >
-            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-          </button>
+            ))}
+          </nav>
+          <div className="col-span-6 flex items-center justify-end gap-5 md:col-span-6 lg:col-span-1">
+            <button
+              onClick={toggleSound}
+              aria-pressed={sound}
+              aria-label={sound ? 'Turn sound effects off' : 'Turn sound effects on'}
+              data-sound="off"
+              className="meta flex items-center gap-2 hover:text-paper"
+            >
+              <span className="flex h-3 items-end gap-[2px]" aria-hidden>
+                {[0.5, 1, 0.7, 0.35].map((h, i) => (
+                  <span
+                    key={i}
+                    className={`w-[2px] bg-current ${sound ? 'animate-[eq_0.9s_ease-in-out_infinite_alternate]' : ''}`}
+                    style={{ height: sound ? `${h * 100}%` : '2px', animationDelay: `${i * 0.12}s` }}
+                  />
+                ))}
+              </span>
+              <span className="hidden sm:inline">Sound</span>
+            </button>
+            <button
+              onClick={() => setOpen((o) => !o)}
+              aria-expanded={open}
+              aria-controls="menu"
+              className="meta text-paper lg:hidden"
+            >
+              {open ? 'Close' : 'Menu'}
+            </button>
+          </div>
         </div>
-
-        {/* scroll progress, riding the bottom rim of the glass */}
-        <span
-          aria-hidden
-          className="pointer-events-none absolute bottom-0 left-6 right-6 h-px origin-left bg-gradient-to-r from-[#e3e9f6] via-[#ff4655] to-[#7fa7ff]"
-          style={{ transform: `scaleX(${progress})` }}
-        />
-      </LiquidGlass>
+      </header>
 
       <AnimatePresence>
-        {mobileOpen && (
+        {open && (
           <motion.div
-            initial={{ opacity: 0, y: -8, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -8, scale: 0.98 }}
-            transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-            className="pointer-events-auto absolute inset-x-3 top-[4.25rem] lg:hidden"
+            id="menu"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Site menu"
+            className="fixed inset-0 z-40 flex flex-col bg-ink pt-24"
+            initial={{ clipPath: 'inset(0 0 100% 0)' }}
+            animate={{ clipPath: 'inset(0 0 0% 0)' }}
+            exit={{ clipPath: 'inset(0 0 100% 0)' }}
+            transition={{ duration: 0.8, ease: EASE }}
           >
-            <LiquidGlass radius={28} tint={0.12} blur={6} className="p-2">
-              <nav className="grid grid-cols-2 gap-1" aria-label="Mobile navigation">
-                {[...navLinks, ...mobileExtra].map((link) => (
-                  <a
-                    key={link.href}
-                    href={link.href}
-                    onClick={() => setMobileOpen(false)}
-                    className="rounded-2xl px-4 py-3 text-sm text-white/80 transition-colors hover:bg-white/10 hover:text-white"
-                  >
-                    {link.label}
-                  </a>
+            <nav className="wrap flex-1" aria-label="Mobile">
+              <ul className="border-t border-rule">
+                {NAV.map((l, i) => (
+                  <li key={l.href} className="overflow-hidden border-b border-rule">
+                    <motion.a
+                      href={l.href}
+                      onClick={() => setOpen(false)}
+                      className="flex items-baseline justify-between py-4"
+                      initial={{ y: '100%' }}
+                      animate={{ y: '0%' }}
+                      transition={{ duration: 0.9, delay: 0.2 + i * 0.05, ease: EASE_OUT }}
+                    >
+                      <span className="display text-[13vw] text-paper sm:text-7xl">{l.label}</span>
+                      <span className="meta">{l.n}</span>
+                    </motion.a>
+                  </li>
                 ))}
-              </nav>
-            </LiquidGlass>
+              </ul>
+            </nav>
+            <div className="wrap meta flex justify-between py-6">
+              <span>{SITE.email}</span>
+              <span className="tabular-nums">{time}</span>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
-    </header>
+    </>
   )
 }

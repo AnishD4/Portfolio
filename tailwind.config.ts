@@ -11,11 +11,16 @@ const config: Config = {
     extend: {
       fontFamily: {
         display: 'var(--font-display)',
+        serif: 'var(--font-serif)',
         body: 'var(--font-body)',
         mono: 'var(--font-mono)',
       },
       colors: {
-        background: '#060a17',
+        background: '#070a12',
+        paper: { DEFAULT: '#ece7dc', dim: '#9c9a94', faint: '#5f6068' },
+        ink: { DEFAULT: '#070a12', raised: '#0c111d' },
+        accent: '#e23a3f',
+        rule: { DEFAULT: 'rgba(236, 231, 220, 0.12)', strong: 'rgba(236, 231, 220, 0.28)' },
         ember: '#ff4655',
         sky: '#7fa7ff',
         jade: '#a9c1ff',

@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function JournalPage() {
   return (
-    <div className="min-h-screen px-4 pb-24 pt-28 text-[#eef0f6] sm:px-6 sm:pt-32">
+    <div className="wrap min-h-screen pb-28 pt-32">
       <h1 className="sr-only">Atharv&apos;s journal</h1>
       <JournalView />
     </div>

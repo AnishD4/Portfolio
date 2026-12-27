@@ -11,6 +11,7 @@ interface Entry {
   mood: string
   createdAt: string
   updatedAt: string
+  comments?: { id: string; name: string; body: string; createdAt: string; author?: boolean }[]
 }
 
 const MOODS = ['😊', '😌', '🔥', '💪', '🤔', '😴', '😤', '🎉', '💭', '❤️']
@@ -133,6 +134,15 @@ export default function AdminJournal() {
     if (draft.id === entry.id) setDraft(empty)
     await load()
     flash('Entry deleted')
+  }
+
+  const removeComment = async (id: string, name: string) => {
+    if (!window.confirm(`Delete this comment from ${name}?`)) return
+    const res = await fetch(`/api/journal/comments?id=${encodeURIComponent(id)}`, { method: 'DELETE', credentials: 'include' })
+    const data = (await res.json()) as { ok: boolean; error?: string }
+    if (!data.ok) return setError(data.error || 'Could not delete the comment.')
+    await load()
+    flash('Comment deleted')
   }
 
   const edit = (entry: Entry) => {
@@ -296,6 +306,35 @@ export default function AdminJournal() {
               </div>
             </div>
             <p className="mt-2 line-clamp-3 whitespace-pre-line text-sm leading-6 text-white/65">{entry.body}</p>
+            {!!entry.comments?.length && (
+              <details className="mt-3 border-t border-white/10 pt-3">
+                <summary className="cursor-pointer text-xs text-white/50 hover:text-white">
+                  {entry.comments.length} {entry.comments.length === 1 ? 'comment' : 'comments'}
+                </summary>
+                <ul className="mt-2 space-y-2">
+                  {entry.comments.map((c) => (
+                    <li key={c.id} className="flex items-start justify-between gap-3 rounded-lg bg-white/[0.04] px-3 py-2 text-sm">
+                      <div className="min-w-0">
+                        <p className="text-xs text-white/45">
+                          {c.author ? 'You' : c.name} · {fmt(c.createdAt)}
+                        </p>
+                        <p className="mt-0.5 whitespace-pre-line text-white/75">{c.body}</p>
+                      </div>
+                      <button
+                        onClick={() => removeComment(c.id, c.name)}
+                        className="shrink-0 rounded-lg p-1.5 text-white/40 hover:bg-[#ff4655]/20 hover:text-[#ff6b77]"
+                        aria-label="Delete comment"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                <Link href="/journal" className="mt-2 inline-block text-xs text-white/50 underline-offset-4 hover:text-white hover:underline">
+                  Reply on the journal page →
+                </Link>
+              </details>
+            )}
           </article>
         ))}
       </div>

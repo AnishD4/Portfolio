@@ -1,73 +1,74 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
-import SectionHeading from '@/components/ui/SectionHeading'
-import Reveal from '@/components/ui/Reveal'
-import { ScrollWords } from '@/components/ui/KineticText'
+import Image from 'next/image'
+import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion'
+import { useRef } from 'react'
+import Section from '@/components/ui/Section'
+import { EASE, Rise, ScrubText } from '@/components/ui/Motion'
+import { education } from '@/lib/content'
+
+const FACTS = [
+  { k: 'Based in', v: 'Aldie, Virginia' },
+  { k: 'School', v: 'Lightridge High School · Academies of Loudoun (AET)' },
+  { k: 'GPA', v: education.gpa },
+  { k: 'Graduating', v: education.graduation },
+  { k: 'Working on', v: 'Machine learning for biology & medicine' },
+  { k: 'Away from the desk', v: 'Triple jump · Taekwondo · Chess' },
+]
 
 export default function About() {
-  const [showTooltip, setShowTooltip] = useState(false)
-  const timerRef = useRef<number | null>(null)
-
-  useEffect(
-    () => () => {
-      if (timerRef.current) window.clearTimeout(timerRef.current)
-    },
-    []
-  )
-
-  const cards = [
-    { label: 'GPA', value: '4.0', note: 'Lightridge High School', gpa: true, accent: '#e3e9f6' },
-    { label: 'Experience', value: '4+ yrs', note: 'Hands-on CS and AI work', accent: '#7fa7ff' },
-    { label: 'Graduation', value: '2028', note: 'Expected graduation', accent: '#a9c1ff' },
-  ]
+  const fig = useRef<HTMLDivElement>(null)
+  const reduced = useReducedMotion()
+  const { scrollYProgress } = useScroll({ target: fig, offset: ['start end', 'end start'] })
+  const y = useTransform(scrollYProgress, [0, 1], reduced ? ['0%', '0%'] : ['-8%', '8%'])
 
   return (
-    <section id="about" className="section-container">
-      <SectionHeading index="01" eyebrow="About" title="About me." />
+    <Section id="about" number="01" label="Profile" title="A builder who reads the literature." aside="Six facts">
+      <div className="grid grid-cols-12 gap-x-6 gap-y-14">
+        <figure className="col-span-12 sm:col-span-6 md:col-span-4">
+          <motion.div
+            ref={fig}
+            className="relative aspect-[4/5] overflow-hidden bg-ink-raised"
+            initial={reduced ? false : { clipPath: 'inset(100% 0 0 0)' }}
+            whileInView={{ clipPath: 'inset(0% 0 0 0)' }}
+            viewport={{ once: true, margin: '0px 0px -15% 0px' }}
+            transition={{ duration: 1.4, ease: EASE }}
+          >
+            <motion.div style={{ y }} className="absolute inset-[-8%]">
+              <Image
+                src="/atharv-dhore.webp"
+                alt="Portrait of Atharv Dhore"
+                fill
+                sizes="(min-width: 768px) 30vw, 90vw"
+                className="object-cover object-top grayscale contrast-[1.08]"
+              />
+            </motion.div>
+            {/* warm duotone wash so the photo sits in the page's palette */}
+            <div aria-hidden className="absolute inset-0 bg-[#e23a3f] mix-blend-multiply opacity-[0.12]" />
+            <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-[#070a12]/70 via-transparent to-transparent" />
+          </motion.div>
+          <figcaption className="meta mt-3 flex justify-between">
+            <span>Fig. 1</span>
+            <span>Atharv Dhore, 2026</span>
+          </figcaption>
+        </figure>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
-        <Reveal className="glass-card p-8 lg:col-span-3">
-          <ScrollWords
-            className="font-display text-xl font-medium leading-snug text-white md:text-[1.7rem]"
-            text="Atharv Dhore is a high school student in Northern Virginia focused on AI research, cybersecurity, and computational biology. He builds systems that move from experimentation to practical outcomes, while maintaining a 4.0 GPA and leading academic and competitive teams."
+        <div className="col-span-12 md:col-span-7 md:col-start-6">
+          <ScrubText
+            className="font-serif text-[clamp(1.7rem,3.1vw,3rem)] leading-[1.12] tracking-[-0.01em] text-paper"
+            text="I’m Atharv — a high-school junior in Northern Virginia who likes problems that sit between fields. I train segmentation models on X-rays, write reviews on how viruses break blood vessels, harden Linux boxes against the clock, and run the programming contests I used to compete in."
           />
-          <p className="mt-5 text-white/55">
-            When he is not debugging models, he is training for track and field or advancing martial arts training.
-          </p>
-        </Reveal>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 lg:col-span-2 lg:grid-cols-1">
-          {cards.map((c, i) => (
-            <Reveal key={c.label} delay={0.08 * i} className="glass-card relative flex items-center justify-between p-6">
-              <div>
-                <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-white/45">{c.label}</p>
-                <p className="mt-1 text-sm text-white/55">{c.note}</p>
-              </div>
-              <p
-                className="font-display text-4xl font-bold"
-                style={{ color: c.accent }}
-                onMouseEnter={c.gpa ? () => (timerRef.current = window.setTimeout(() => setShowTooltip(true), 3000)) : undefined}
-                onMouseLeave={
-                  c.gpa
-                    ? () => {
-                        if (timerRef.current) window.clearTimeout(timerRef.current)
-                        setShowTooltip(false)
-                      }
-                    : undefined
-                }
-              >
-                {c.value}
-              </p>
-              {c.gpa && showTooltip && (
-                <span className="absolute -top-3 right-4 rounded-full bg-white/15 px-3 py-1 text-xs text-white backdrop-blur-md">
-                  That is rough, buddy.
-                </span>
-              )}
-            </Reveal>
-          ))}
+          <dl className="mt-16 grid grid-cols-1 border-t border-rule sm:grid-cols-2">
+            {FACTS.map((f, i) => (
+              <Rise key={f.k} delay={i * 0.05} className="border-b border-rule py-5 sm:odd:pr-6 sm:even:pl-6">
+                <dt className="meta">{f.k}</dt>
+                <dd className="mt-1.5 text-paper">{f.v}</dd>
+              </Rise>
+            ))}
+          </dl>
         </div>
       </div>
-    </section>
+    </Section>
   )
 }

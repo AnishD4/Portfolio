@@ -1,95 +1,93 @@
+'use client'
+
 import Link from 'next/link'
-import { ArrowUp, Github, Linkedin, Mail } from 'lucide-react'
-import GlassButton from '@/components/ui/GlassButton'
+import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion'
+import { useRef } from 'react'
 import SecretButton from '@/components/ui/SecretButton'
+import { useLocalTime } from '@/components/ui/Motion'
 import { SITE } from '@/lib/site'
 
-const EXPLORE = [
-  { href: '/#about', label: 'About' },
-  { href: '/#education', label: 'Education' },
-  { href: '/#skills', label: 'Skills' },
-  { href: '/#experience', label: 'Experience' },
-  { href: '/#projects', label: 'Projects' },
-]
-const MORE = [
-  { href: '/#research', label: 'Research' },
-  { href: '/#activities', label: 'Activities' },
-  { href: '/#honors', label: 'Achievements' },
-  { href: '/#contact', label: 'Contact' },
-  { href: '/privacy', label: 'Privacy Policy' },
-]
-
-const SOCIAL = [
-  { href: SITE.links.linkedin, label: 'LinkedIn', icon: Linkedin, external: true },
-  { href: SITE.links.github, label: 'GitHub', icon: Github, external: true },
-  { href: `mailto:${SITE.email}`, label: 'Email', icon: Mail, external: false },
+const COLS = [
+  {
+    title: 'Index',
+    links: [
+      { href: '/#about', label: 'Profile' },
+      { href: '/#research', label: 'Research' },
+      { href: '/#work', label: 'Work' },
+      { href: '/#experience', label: 'Experience' },
+      { href: '/#honors', label: 'Recognition' },
+      { href: '/#skills', label: 'Toolkit' },
+    ],
+  },
+  {
+    title: 'Elsewhere',
+    links: [
+      { href: SITE.links.linkedin, label: 'LinkedIn' },
+      { href: SITE.links.github, label: 'GitHub' },
+      { href: `mailto:${SITE.email}`, label: 'Email' },
+      { href: SITE.resume, label: 'Résumé' },
+    ],
+  },
 ]
 
 export default function Footer() {
+  const ref = useRef<HTMLElement>(null)
+  const reduced = useReducedMotion()
+  const time = useLocalTime(SITE.timezone)
+  const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'end end'] })
+  const y = useTransform(scrollYProgress, [0, 1], reduced ? ['0%', '0%'] : ['40%', '0%'])
+
   return (
-    <footer className="relative mt-10 px-4 pb-8">
-      <div className="glass-card mx-auto max-w-6xl rounded-[2rem] px-6 py-10 md:px-10">
-        <div className="grid gap-10 md:grid-cols-4">
-          <div className="md:col-span-2">
-            <p className="font-display text-2xl font-bold text-white">{SITE.name}</p>
-            <p className="mt-2 max-w-sm text-sm text-white/55">{SITE.shortDescription}</p>
-            <div className="mt-5 flex items-center gap-2">
-              {SOCIAL.map(({ href, label, icon: Icon, external }) => (
-                <a
-                  key={label}
-                  href={href}
-                  aria-label={label}
-                  target={external ? '_blank' : undefined}
-                  rel={external ? 'noopener noreferrer me' : undefined}
-                  className="liquid-press grid h-10 w-10 place-items-center rounded-full bg-white/[0.06] text-white/70 shadow-[inset_1px_1px_0_rgba(255,255,255,0.15)] hover:bg-white/10 hover:text-white"
-                >
-                  <Icon className="h-4 w-4" />
-                </a>
-              ))}
-            </div>
-          </div>
-          <nav aria-label="Footer — explore">
-            <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-white/40">Explore</p>
-            <ul className="mt-3 space-y-2 text-sm">
-              {EXPLORE.map((l) => (
-                <li key={l.href}>
-                  <Link href={l.href} className="text-white/65 transition-colors hover:text-white">
-                    {l.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
-          <nav aria-label="Footer — more">
-            <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-white/40">More</p>
-            <ul className="mt-3 space-y-2 text-sm">
-              {MORE.map((l) => (
-                <li key={l.href}>
-                  <Link href={l.href} className="text-white/65 transition-colors hover:text-white">
-                    {l.label}
-                  </Link>
-                </li>
-              ))}
-              <li>
-                <a href={SITE.resume} className="text-white/65 transition-colors hover:text-white">
-                  Résumé (PDF)
-                </a>
-              </li>
-            </ul>
-          </nav>
-        </div>
-        <div className="mt-10 flex flex-col items-center justify-between gap-4 border-t border-white/10 pt-6 md:flex-row">
-          <p className="text-xs text-white/45">
-            © {new Date().getFullYear()} {SITE.name} · Built with Next.js, React Three Fiber &amp; a lot of glass.
+    <footer ref={ref} className="relative overflow-hidden border-t border-rule pt-20">
+      <div className="wrap grid grid-cols-12 gap-x-6 gap-y-12">
+        <div className="col-span-12 md:col-span-5">
+          <p className="max-w-[30ch] font-serif text-3xl leading-tight text-paper">
+            Researcher and developer, building at the edge of biology and code.
           </p>
-          <GlassButton href="#main" size="sm" sound="pop">
-            <ArrowUp className="h-4 w-4" /> Back to top
-          </GlassButton>
+          <p className="meta mt-6 tabular-nums">
+            Aldie, Virginia — <span className="text-paper">{time}</span>
+          </p>
+        </div>
+        {COLS.map((c) => (
+          <nav key={c.title} aria-label={c.title} className="col-span-6 md:col-span-2 md:col-start-auto">
+            <p className="meta">{c.title}</p>
+            <ul className="mt-4 space-y-2">
+              {c.links.map((l) => (
+                <li key={l.label}>
+                  <Link
+                    href={l.href}
+                    className="ulink text-paper/80 hover:text-paper"
+                    {...(l.href.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer me' } : {})}
+                  >
+                    {l.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        ))}
+        <div className="col-span-12 flex items-start justify-between md:col-span-3 md:flex-col md:items-end">
+          <a href="#main" className="meta ulink text-paper" data-cursor="Top">
+            Back to top ↑
+          </a>
+          <Link href="/privacy" className="meta ulink md:mt-4">
+            Privacy
+          </Link>
         </div>
       </div>
 
-      {/* Secret: opens the capture-the-flag overlay */}
-      <SecretButton />
+      {/* the name, set enormous, rising into place as the page ends */}
+      <div className="mt-20 overflow-hidden" aria-hidden>
+        <motion.p style={{ y }} className="display whitespace-nowrap text-center text-[19.5vw] leading-[0.78] text-paper">
+          Atharv <span className="italic">Dhore</span>
+        </motion.p>
+      </div>
+
+      <div className="wrap meta flex flex-wrap items-center justify-between gap-4 border-t border-rule py-5">
+        <span>© {new Date().getFullYear()} {SITE.name}</span>
+        <span className="hidden sm:inline">Built with Next.js · Three.js · GLSL</span>
+        <SecretButton />
+      </div>
     </footer>
   )
 }

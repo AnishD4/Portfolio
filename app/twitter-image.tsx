@@ -1,57 +1,56 @@
 import { ImageResponse } from 'next/og'
-import { SITE } from '@/lib/site'
+import { SITE, SITE_URL } from '@/lib/site'
 
-export const alt = `${SITE.name} — AI Researcher & Full-Stack Developer`
+export const alt = `${SITE.name} — machine learning, biomedical research and cybersecurity`
 export const size = { width: 1200, height: 630 }
 export const contentType = 'image/png'
 
-/** Social preview card, generated at build time (no static file to keep in sync). */
-export default function OpengraphImage() {
+/** Instrument Serif for the card, fetched at build time; falls back to the default face if offline. */
+async function serif(italic: boolean) {
+  try {
+    const css = await (
+      await fetch(`https://fonts.googleapis.com/css2?family=Instrument+Serif${italic ? ':ital@1' : ''}`, {
+        headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 6.1) AppleWebKit/534 (KHTML, like Gecko)' },
+      })
+    ).text()
+    const url = css.match(/src: url\((.+?)\) format\('(?:truetype|opentype)'\)/)?.[1]
+    return url ? await (await fetch(url)).arrayBuffer() : null
+  } catch {
+    return null
+  }
+}
+
+/** Social preview card in the site's editorial style. */
+export default async function OpengraphImage() {
+  const [regular, italic] = await Promise.all([serif(false), serif(true)])
+  const fonts = [
+    regular && { name: 'Serif', data: regular, style: 'normal' as const, weight: 400 as const },
+    italic && { name: 'Serif', data: italic, style: 'italic' as const, weight: 400 as const },
+  ].filter(Boolean) as { name: string; data: ArrayBuffer; style: 'normal' | 'italic'; weight: 400 }[]
+
+  const meta = { fontSize: 20, letterSpacing: 3, color: '#9c9a94', textTransform: 'uppercase' as const }
   return new ImageResponse(
     (
-      <div
-        style={{
-          width: '100%',
-          height: '100%',
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'space-between',
-          padding: '72px 80px',
-          color: '#eef0f6',
-          backgroundColor: '#060a17',
-          backgroundImage:
-            'radial-gradient(60% 70% at 85% 15%, rgba(255,70,85,0.55), transparent 60%), radial-gradient(55% 60% at 10% 90%, rgba(30,58,138,0.6), transparent 60%), radial-gradient(40% 40% at 70% 90%, rgba(127,167,255,0.35), transparent 60%)',
-          fontFamily: 'sans-serif',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 18, fontSize: 26, letterSpacing: 6, color: '#ff4655' }}>
-          <div style={{ width: 54, height: 2, background: '#ff4655' }} />
-          PORTFOLIO
+      <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', padding: '56px 72px', background: '#070a12', color: '#ece7dc' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', ...meta }}>
+          <span>Portfolio — 2026</span>
+          <span>Aldie, Virginia</span>
         </div>
-        <div style={{ display: 'flex', flexDirection: 'column' }}>
-          <div style={{ fontSize: 120, fontWeight: 800, letterSpacing: -4, lineHeight: 1 }}>{SITE.name}</div>
-          <div style={{ marginTop: 24, fontSize: 40, color: 'rgba(236,234,228,0.8)' }}>
-            AI Researcher · Hackathon Champion · Full-Stack Developer
-          </div>
+        <div style={{ display: 'flex', height: 1, background: 'rgba(236,231,220,0.28)', marginTop: 20 }} />
+        <div style={{ display: 'flex', flexDirection: 'column', marginTop: 'auto', fontFamily: fonts.length ? 'Serif' : 'serif', lineHeight: 0.9 }}>
+          <span style={{ fontSize: 190, letterSpacing: -6 }}>Atharv</span>
+          <span style={{ fontSize: 190, letterSpacing: -6, fontStyle: 'italic', paddingLeft: 220, display: 'flex', alignItems: 'baseline' }}>
+            Dhore
+            <span style={{ width: 26, height: 26, borderRadius: 999, background: '#e23a3f', marginLeft: 10 }} />
+          </span>
         </div>
-        <div style={{ display: 'flex', gap: 16, fontSize: 26 }}>
-          {['Machine Learning', 'Computational Biology', 'Cybersecurity'].map((t) => (
-            <div
-              key={t}
-              style={{
-                display: 'flex',
-                padding: '10px 24px',
-                borderRadius: 999,
-                background: 'rgba(255,255,255,0.1)',
-                border: '1px solid rgba(255,255,255,0.25)',
-              }}
-            >
-              {t}
-            </div>
-          ))}
+        <div style={{ display: 'flex', height: 1, background: 'rgba(236,231,220,0.28)', marginTop: 40 }} />
+        <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 20, ...meta }}>
+          <span>Machine learning · Biomedical research · Cybersecurity</span>
+          <span>{SITE_URL.replace(/^https?:\/\//, '')}</span>
         </div>
       </div>
     ),
-    size
+    { ...size, fonts: fonts.length ? fonts : undefined }
   )
 }
