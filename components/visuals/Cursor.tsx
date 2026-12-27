@@ -3,39 +3,34 @@
 import { useEffect, useRef } from 'react'
 
 /**
- * A small cursor that trails the pointer, swells over links, and shows a word over anything marked
- * with data-cursor="…". Fine pointers only; the system cursor returns everywhere else.
+ * A small cursor that sits exactly on the pointer (no easing, so it never lags the particle scatter or
+ * hover states), swells over links, and shows a word over anything marked data-cursor="…".
+ * Only the size animates. Fine pointers only; the system cursor returns everywhere else.
  */
 export default function Cursor() {
-  const dot = useRef<HTMLDivElement>(null)
+  const root = useRef<HTMLDivElement>(null)
   const label = useRef<HTMLSpanElement>(null)
 
   useEffect(() => {
     if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const el = dot.current!
+    const el = root.current!
     const html = document.documentElement
     html.classList.add('has-cursor')
 
-    const p = { x: -100, y: -100, cx: -100, cy: -100, s: 1, ts: 1 }
+    let x = -100
+    let y = -100
     let raf = 0
-    let shown = false
-    const loop = () => {
-      p.cx += (p.x - p.cx) * 0.22
-      p.cy += (p.y - p.cy) * 0.22
-      p.s += (p.ts - p.s) * 0.18
-      el.style.transform = `translate3d(${p.cx}px, ${p.cy}px, 0) translate(-50%, -50%) scale(${p.s})`
-      raf = requestAnimationFrame(loop)
+    const paint = () => {
+      raf = 0
+      el.style.transform = `translate3d(${x}px, ${y}px, 0)`
     }
     const move = (e: PointerEvent) => {
-      p.x = e.clientX
-      p.y = e.clientY
-      if (!shown) {
-        shown = true
-        p.cx = p.x
-        p.cy = p.y
-        el.style.opacity = '1'
-      }
+      x = e.clientX
+      y = e.clientY
+      el.style.opacity = '1'
+      // write straight away on the first event, then once per frame at most
+      if (!raf) raf = requestAnimationFrame(paint)
     }
     const over = (e: PointerEvent) => {
       const t = e.target as Element
@@ -44,39 +39,32 @@ export default function Cursor() {
       const text = tagged?.dataset.cursor || ''
       if (label.current) label.current.textContent = text
       el.dataset.mode = text ? 'label' : link ? 'link' : ''
-      p.ts = text ? 7 : link ? 3.2 : 1
     }
-    const leave = () => {
-      shown = false
-      el.style.opacity = '0'
-    }
-    const down = () => (p.ts *= 0.8)
-    const up = () => (p.ts /= 0.8)
+    const leave = () => (el.style.opacity = '0')
+    const down = () => el.classList.add('is-down')
+    const up = () => el.classList.remove('is-down')
 
     window.addEventListener('pointermove', move, { passive: true })
     document.addEventListener('pointerover', over, { passive: true })
-    document.addEventListener('pointerleave', leave)
+    document.documentElement.addEventListener('pointerleave', leave)
     window.addEventListener('pointerdown', down)
     window.addEventListener('pointerup', up)
-    raf = requestAnimationFrame(loop)
     return () => {
       cancelAnimationFrame(raf)
       html.classList.remove('has-cursor')
       window.removeEventListener('pointermove', move)
       document.removeEventListener('pointerover', over)
-      document.removeEventListener('pointerleave', leave)
+      document.documentElement.removeEventListener('pointerleave', leave)
       window.removeEventListener('pointerdown', down)
       window.removeEventListener('pointerup', up)
     }
   }, [])
 
   return (
-    <div
-      ref={dot}
-      aria-hidden
-      className="cursor-dot pointer-events-none fixed left-0 top-0 z-[100] grid h-3 w-3 place-items-center rounded-full bg-paper opacity-0 mix-blend-difference transition-opacity duration-300"
-    >
-      <span ref={label} className="cursor-label whitespace-nowrap font-mono text-[2.6px] uppercase tracking-[0.12em] text-ink opacity-0 transition-opacity duration-300" />
+    <div ref={root} aria-hidden className="cursor pointer-events-none fixed left-0 top-0 z-[9999] opacity-0 mix-blend-difference">
+      <div className="cursor-dot grid place-items-center rounded-full bg-paper">
+        <span ref={label} className="cursor-label whitespace-nowrap font-mono text-[10px] uppercase tracking-[0.12em] text-ink" />
+      </div>
     </div>
   )
 }

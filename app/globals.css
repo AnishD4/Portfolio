@@ -394,7 +394,37 @@ html.has-cursor select {
 html.no-preload #preloader {
   display: none;
 }
-.cursor-dot[data-mode='label'] .cursor-label {
+/* the wrapper sits exactly on the pointer; the dot is centred on it and only its size animates */
+.cursor-dot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 10px;
+  height: 10px;
+  transform: translate(-50%, -50%);
+  transition: width 0.25s cubic-bezier(0.16, 1, 0.3, 1), height 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.cursor[data-mode='link'] .cursor-dot {
+  width: 34px;
+  height: 34px;
+}
+.cursor[data-mode='label'] .cursor-dot {
+  width: 74px;
+  height: 74px;
+}
+.cursor.is-down .cursor-dot {
+  width: 7px;
+  height: 7px;
+}
+.cursor[data-mode='label'].is-down .cursor-dot {
+  width: 64px;
+  height: 64px;
+}
+.cursor-label {
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.cursor[data-mode='label'] .cursor-label {
   opacity: 1;
 }
 @keyframes preload-rise {
