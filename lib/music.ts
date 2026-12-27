@@ -4,14 +4,16 @@
  * Two sources, in order of preference:
  *  1. Liked Songs — needs SPOTIFY_CLIENT_ID, SPOTIFY_CLIENT_SECRET and SPOTIFY_REFRESH_TOKEN
  *     (a one-time login; run `node scripts/spotify-token.mjs` to get the refresh token).
- *  2. A public playlist — SPOTIFY_PLAYLIST (a playlist link or id). No keys: the track list is read
- *     from Spotify's public embed page (first 50–100 tracks).
- * With neither set, the player stays hidden.
+ *  2. A public playlist — SPOTIFY_PLAYLIST (a playlist link or id), defaulting to Danger DJ's
+ *     "Portfolio" playlist. No keys: the track list is read from Spotify's public embed page
+ *     (first 50–100 tracks), refreshed hourly.
  */
 
 export type Track = { id: string; title: string; artist: string }
 
 const HOUR = 3600
+/** Danger DJ's "Portfolio" playlist — add songs to it in Spotify and they show up here within the hour */
+const DEFAULT_PLAYLIST = '4TcjSsGaYZgomCHrbWrxAg'
 
 function playlistId(v: string) {
   const m = v.match(/playlist[/:]([A-Za-z0-9]{22})/) || v.match(/^([A-Za-z0-9]{22})$/)
@@ -52,7 +54,7 @@ async function likedSongs(): Promise<Track[] | null> {
 }
 
 async function publicPlaylist(): Promise<Track[] | null> {
-  const id = playlistId(process.env.SPOTIFY_PLAYLIST || '')
+  const id = playlistId(process.env.SPOTIFY_PLAYLIST || DEFAULT_PLAYLIST)
   if (!id) return null
   const res = await fetch(`https://open.spotify.com/embed/playlist/${id}`, {
     headers: { 'User-Agent': 'Mozilla/5.0 (portfolio music player)' },
