@@ -3,12 +3,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { EASE_OUT } from '@/components/ui/Motion'
+import { isSoundEnabled, setSoundEnabled, subscribeSound } from '@/lib/sound'
 
 type Track = { id: string; title: string; artist: string }
 type Controller = {
   loadUri: (uri: string) => void
   play: () => void
   togglePlay: () => void
+  pause: () => void
+  resume: () => void
   addListener: (ev: string, cb: (e: { data: { isPaused: boolean; position: number; duration: number } }) => void) => void
   destroy: () => void
 }
@@ -42,8 +45,9 @@ function spotifyApi() {
 }
 
 /**
- * Background music from Danger DJ's library (Atharv's Spotify). The "Music" button in the header toggles
- * it (via MUSIC_TOGGLE); nothing from Spotify loads until then. It opens Spotify's own player under the
+ * Background music from Atharv's Spotify playlist, always on shuffle. The "Music" button in the header
+ * toggles it (via MUSIC_TOGGLE), and the site's Sound switch mutes/unmutes it too; nothing from Spotify
+ * loads until one of them is pressed. It opens Spotify's own player under the
  * header on a random track and moves to another random one when each ends. Visitors not signed in to
  * Spotify hear 30-second previews.
  */
@@ -95,9 +99,11 @@ export default function MusicPlayer() {
     window.dispatchEvent(new CustomEvent(MUSIC_STATE, { detail: state }))
   }, [tracks.length, playing, open, current])
 
+  const starting = useRef(false)
   const start = async () => {
     setOpen(true)
-    if (ctl.current) return
+    if (ctl.current || starting.current) return
+    starting.current = true
     const t = pick()
     setCurrent(t)
     const api = await spotifyApi()
@@ -124,12 +130,26 @@ export default function MusicPlayer() {
   startRef.current = start
   useEffect(() => {
     const onToggle = () => {
-      if (!ctl.current) startRef.current()
+      if (!isSoundEnabled()) {
+        setSoundEnabled(true) // unmuting starts/resumes the music (below)
+        setOpen(true)
+      } else if (!ctl.current) startRef.current()
       else setOpen((o) => !o)
     }
     window.addEventListener(MUSIC_TOGGLE, onToggle)
     return () => window.removeEventListener(MUSIC_TOGGLE, onToggle)
   }, [])
+
+  // the site's Sound switch is the music's mute too
+  const tracksReady = tracks.length > 0
+  useEffect(() => {
+    if (!tracksReady) return
+    return subscribeSound((on) => {
+      if (!on) ctl.current?.pause()
+      else if (ctl.current) ctl.current.resume()
+      else startRef.current()
+    })
+  }, [tracksReady])
 
   // the player tucks itself away once you scroll on (the music keeps playing); Esc hides it too
   useEffect(() => {
@@ -166,13 +186,14 @@ export default function MusicPlayer() {
             transition={{ duration: 0.35, ease: EASE_OUT }}
             className="min-w-0 truncate"
           >
-            <span className="meta mr-2 text-[10px] !text-accent">Danger DJ</span>
-            <span className="text-xs text-paper-dim">on shuffle</span>
+            <span className="meta text-[10px]">
+              <span className="mr-1.5 text-accent">⤮</span>On shuffle
+            </span>
           </motion.p>
         </AnimatePresence>
         <div className="flex shrink-0 items-center gap-3">
           <button type="button" onClick={next} className="meta text-[10px] text-paper hover:text-accent" aria-label="Play another random song">
-            Shuffle ⤮
+            Skip →
           </button>
           <button type="button" onClick={() => setOpen(false)} className="meta text-[10px] hover:text-paper" aria-label="Hide the player (music keeps playing)">
             Hide
