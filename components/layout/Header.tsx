@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { isSoundEnabled, play, setSoundEnabled, subscribeSound } from '@/lib/sound'
-import { SECRET_EVENT } from '@/components/ui/KonamiCode'
+import { useTripleTap } from '@/components/ui/KonamiCode'
 import { MUSIC_STATE, MUSIC_TOGGLE, type MusicState } from '@/components/ui/MusicPlayer'
 import { EASE, EASE_OUT, useLocalTime } from '@/components/ui/Motion'
 import { SITE } from '@/lib/site'
@@ -63,17 +63,8 @@ export default function Header() {
     return () => window.removeEventListener('keydown', onKey)
   }, [open])
 
-  // Easter egg: tap the name 3× quickly → the secret CTF (same as the Konami code / typing "hack")
-  const taps = useRef<number[]>([])
-  const onLogoTap = (e: React.MouseEvent) => {
-    const now = Date.now()
-    taps.current = [...taps.current.filter((t) => now - t < 1200), now]
-    if (taps.current.length >= 3) {
-      e.preventDefault()
-      taps.current = []
-      window.dispatchEvent(new Event(SECRET_EVENT))
-    }
-  }
+  // Easter egg: click the name or its red dot 3× quickly → the secret CTF (same as typing "hack")
+  const onSecretTap = useTripleTap()
 
   const toggleSound = () => {
     if (sound) {
@@ -91,24 +82,41 @@ export default function Header() {
         }`}
       >
         <div className="absolute inset-0 -z-10 bg-gradient-to-b from-[#070a12] via-[#070a12]/70 to-transparent" />
-        <div className="wrap grid grid-cols-12 items-center gap-x-6 py-5">
-          <Link href="/" onClick={onLogoTap} className="col-span-6 md:col-span-3" aria-label="Atharv Dhore — home" data-cursor="Home">
-            <span className="font-serif text-xl text-paper">
-              Atharv Dhore<span className="text-accent">.</span>
+        <div className="wrap flex items-center gap-6 py-5 xl:gap-10">
+          <div className="group relative flex shrink-0 items-baseline">
+            <Link href="/" onClick={onSecretTap} aria-label="Atharv Dhore — home" className="font-serif text-xl text-paper">
+              Atharv Dhore
+            </Link>
+            {/* the red dot is its own button, so clicking it doesn't navigate */}
+            <button
+              type="button"
+              onClick={onSecretTap}
+              aria-label="Secret: click three times to open the CTF"
+              data-sound="off"
+              className="-mx-1 px-1 font-serif text-xl leading-none text-accent transition-transform hover:scale-125"
+            >
+              .
+            </button>
+            {/* hover hint (mouse only; on phones the 3 taps still work) */}
+            <span
+              role="tooltip"
+              className="pointer-events-none absolute left-0 top-full mt-3 hidden translate-y-1 whitespace-nowrap rounded-full border border-rule bg-ink/95 px-3.5 py-2 font-mono text-[10px] uppercase tracking-[0.14em] text-paper-dim opacity-0 shadow-[0_10px_30px_rgba(0,0,0,0.45)] backdrop-blur transition duration-300 group-hover:translate-y-0 group-hover:opacity-100 [@media(hover:hover)]:block"
+            >
+              Psst — type <span className="text-paper">“hack”</span> or click the <span className="text-accent">red dot</span> 3× for the CTF
             </span>
-          </Link>
-          <p className="meta col-span-3 hidden tabular-nums md:block lg:col-span-2">
+          </div>
+          <p className="meta hidden shrink-0 tabular-nums md:ml-[8vw] md:block lg:ml-0">
             <span className="lg:hidden xl:inline">Aldie, VA </span>
             <span className="ml-2 text-paper lg:ml-0 xl:ml-2">{time}</span>
           </p>
-          <nav className="col-span-5 hidden justify-end gap-6 lg:flex xl:gap-7" aria-label="Main">
+          <nav className="ml-auto hidden min-w-0 justify-end gap-6 lg:flex xl:gap-7" aria-label="Main">
             {NAV.map((l) => (
               <a key={l.href} href={l.href} className="ulink text-sm text-paper-dim transition-colors hover:text-paper">
                 {l.label}
               </a>
             ))}
           </nav>
-          <div className="col-span-6 flex items-center justify-end gap-5 md:col-span-6 lg:col-span-2">
+          <div className="ml-auto flex shrink-0 items-center justify-end gap-5 lg:ml-2">
             <button
               onClick={toggleSound}
               aria-pressed={sound}
@@ -131,8 +139,8 @@ export default function Header() {
               <button
                 onClick={() => window.dispatchEvent(new Event(MUSIC_TOGGLE))}
                 aria-expanded={music.open}
-                aria-label={music.playing ? `Playing ${music.title} by ${music.artist} — show or hide the player` : 'Play music from my Spotify'}
-                title={music.playing ? `${music.title} — ${music.artist}` : 'Play music from my Spotify'}
+                aria-label={music.playing ? `What I’m listening to: ${music.title} by ${music.artist} — show or hide the player` : 'Play what I’m listening to right now'}
+                title={music.playing ? `${music.title} — ${music.artist}` : 'What I’m listening to right now'}
                 data-sound="off"
                 className={`meta flex items-center gap-2 hover:text-paper ${music.open || music.playing ? 'text-paper' : ''}`}
               >
@@ -140,7 +148,8 @@ export default function Header() {
                   <span className={`absolute inset-0 rounded-full border border-current ${music.playing ? 'animate-[spin_3s_linear_infinite] border-dashed !border-accent' : ''}`} />
                   <span className={`h-1 w-1 rounded-full ${music.playing ? 'bg-accent' : 'bg-current'}`} />
                 </span>
-                <span>Music</span>
+                <span className="hidden whitespace-nowrap xl:inline">What I’m listening to</span>
+                <span className="xl:hidden">Listening</span>
               </button>
             )}
             <button

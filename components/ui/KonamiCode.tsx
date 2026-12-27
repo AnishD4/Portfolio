@@ -27,6 +27,20 @@ const WORDS = ['hack', 'ctf']
 export const SECRET_EVENT = 'secret-breach'
 export const CTF_PROGRESS_KEY = 'ctf-progress'
 
+/** Returns a click handler that opens the CTF on the third click within 1.2 s (the name, the red dots). */
+export function useTripleTap() {
+  const taps = useRef<number[]>([])
+  return useCallback((e: { preventDefault: () => void }) => {
+    const now = Date.now()
+    taps.current = [...taps.current.filter((t) => now - t < 1200), now]
+    if (taps.current.length >= 3) {
+      e.preventDefault()
+      taps.current = []
+      window.dispatchEvent(new Event(SECRET_EVENT))
+    }
+  }, [])
+}
+
 /** CTF progress lives in localStorage: { level: highest solved (0–3), token: proof from the server } */
 export function readProgress(): { level: number; token: string } {
   try {

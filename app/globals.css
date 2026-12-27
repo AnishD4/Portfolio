@@ -35,8 +35,9 @@
     text-rendering: optimizeLegibility;
     font-feature-settings: 'ss01', 'kern';
   }
+  /* transparent so the fixed background layers (FlowField, the staircase) show through; <html> paints the ink */
   body {
-    background: var(--bg);
+    background: transparent;
   }
 
   /* Lenis handles smooth scrolling; native smooth would fight it */

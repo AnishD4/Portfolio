@@ -60,6 +60,7 @@ export default function MusicPlayer() {
   const ctl = useRef<Controller | null>(null)
   const history = useRef<string[]>([])
   const ended = useRef(false)
+  const last = useRef({ pos: 0, dur: 0, playing: false }) // the previous playback update
 
   useEffect(() => {
     const load = () =>
@@ -84,6 +85,7 @@ export default function MusicPlayer() {
     if (!ctl.current) return
     const t = pick()
     ended.current = false
+    last.current = { pos: 0, dur: 0, playing: false }
     setCurrent(t)
     ctl.current.loadUri(`spotify:track:${t.id}`)
     ctl.current.play()
@@ -112,12 +114,20 @@ export default function MusicPlayer() {
     api.createController(el, { uri: `spotify:track:${t.id}`, width: '100%', height: 80 }, (c) => {
       ctl.current = c
       c.addListener('ready', () => c.play())
+      // Move on when a track (or its 30-second preview) finishes. Spotify's updates arrive about once a
+      // second and the last one can land just before the end, or report a pause back at 0 — so either
+      // "almost at the end" or "stopped by itself right after being near the end" counts as finished.
       c.addListener('playback_update', ({ data }) => {
         setPlaying(!data.isPaused)
-        // move on when a track (or its preview) finishes
-        if (data.duration > 0 && data.position >= data.duration - 700 && !ended.current) {
+        const nearEnd = (pos: number, dur: number) => dur > 0 && pos >= dur - 1500
+        const finished =
+          (!data.isPaused && nearEnd(data.position, data.duration)) ||
+          (data.isPaused && last.current.playing && nearEnd(last.current.pos, last.current.dur))
+        last.current = { pos: data.position, dur: data.duration, playing: !data.isPaused }
+        // never advance while the site is muted (that pause is ours)
+        if (finished && !ended.current && isSoundEnabled()) {
           ended.current = true
-          window.setTimeout(() => nextRef.current(), 400)
+          window.setTimeout(() => nextRef.current(), 300)
         }
       })
     })
@@ -145,6 +155,7 @@ export default function MusicPlayer() {
   useEffect(() => {
     if (!tracksReady) return
     return subscribeSound((on) => {
+      if (ctl.current) setPlaying(on) // show it straight away; Spotify confirms a moment later
       if (!on) ctl.current?.pause()
       else if (ctl.current) ctl.current.resume()
       else startRef.current()
@@ -187,7 +198,8 @@ export default function MusicPlayer() {
             className="min-w-0 truncate"
           >
             <span className="meta text-[10px]">
-              <span className="mr-1.5 text-accent">⤮</span>On shuffle
+              <span className="mr-2 inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-accent align-middle" />
+              Right now
             </span>
           </motion.p>
         </AnimatePresence>

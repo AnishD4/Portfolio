@@ -6,6 +6,7 @@ import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } fr
 import WebGLSafe from '@/components/visuals/WebGLSafe'
 import { EASE_OUT, Magnetic } from '@/components/ui/Motion'
 import { roles } from '@/lib/content'
+import { useTripleTap } from '@/components/ui/KonamiCode'
 import { useAfterLoad } from '@/lib/useAfterLoad'
 import { SITE } from '@/lib/site'
 
@@ -35,6 +36,7 @@ export default function Hero() {
   const [desktop, setDesktop] = useState<boolean | null>(null)
   const reduced = useReducedMotion()
   const sceneReady = useAfterLoad()
+  const onSecretTap = useTripleTap()
 
   useEffect(() => {
     const mq = window.matchMedia('(min-width: 1024px)')
@@ -106,7 +108,7 @@ export default function Hero() {
           className="display -mt-[0.12em] block pl-[12vw] text-[25vw] italic md:text-[clamp(4.8rem,15.5vw,16rem)] text-paper md:pl-[24vw]"
         >
           <Letters word="Dhore" delay={0.12} />
-          <span aria-hidden className="relative -top-[0.08em] ml-[0.06em] inline-block align-baseline">
+          <span aria-hidden onClick={onSecretTap} data-cursor="" className="relative -top-[0.08em] ml-[0.06em] inline-block align-baseline">
             <span className="intro-pop block h-[0.13em] w-[0.13em] rounded-full bg-accent" style={at(0.5)} />
           </span>
         </motion.span>
