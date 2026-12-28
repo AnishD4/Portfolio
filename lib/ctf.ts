@@ -16,7 +16,16 @@ const DAY = 24 * 60 * 60 * 1000
 const secret = () => process.env.CTF_SECRET || serverSecret('ctf')
 
 export function normaliseFlag(input: string) {
-  return input
+  let s = input.trim()
+  // the cookie challenge stores the flag URL-encoded (flag%7B…%7D) — accept it pasted either way
+  if (/%[0-9a-f]{2}/i.test(s)) {
+    try {
+      s = decodeURIComponent(s)
+    } catch {
+      /* not valid percent-encoding — leave as typed */
+    }
+  }
+  return s
     .trim()
     .toLowerCase()
     .replace(/^flag\{(.*)\}$/, '$1')
