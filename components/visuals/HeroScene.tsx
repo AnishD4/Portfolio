@@ -23,11 +23,15 @@ import { SHAPES, SHAPE_COLORS, getShape, prebuildShapes } from '@/lib/particleSh
 const COUNT = typeof window !== 'undefined' && window.innerWidth < 768 ? 3500 : 7000
 const CAM_Z = 6.2
 const FOV = 40
-// cursor trail: slot 0 follows the pointer, the rest are spots it left behind, each releasing slowly
-const TRAIL = 10
-const PUSH_RATE = 9 // how fast particles get pushed out (higher = quicker)
-const RETURN_RATE = 1.1 // how fast they drift back (lower = slower)
-const DROP_EVERY = 0.035 // NDC distance the pointer moves before it leaves a trail point
+// cursor trail: slot 0 follows the pointer, the rest are spots it left behind. Each remembers when it
+// started pushing and when it was let go; the shader eases every particle back on its own clock.
+const TRAIL = 24
+const PUSH_TIME = 0.22 // seconds to get pushed out
+const RETURN_MIN = 1.1 // each particle takes a random time in [min, max] seconds to settle back
+const RETURN_MAX = 2.8
+const DROP_EVERY = 0.045 // NDC distance the pointer moves before it leaves a trail point
+const DROP_GAP = 0.13 // …and at most this often (s), so a slot is never reused before it has settled
+const HELD = 1e6 // "not released yet"
 
 const PALETTE = Object.fromEntries(
   SHAPES.map((s) => [s, [new THREE.Color(SHAPE_COLORS[s][0]), new THREE.Color(SHAPE_COLORS[s][1])]])
@@ -40,7 +44,8 @@ uniform float uSize;
 uniform float uPixelRatio;
 uniform float uSpread;
 uniform float uAspect;
-uniform vec3 uTrail[${TRAIL}]; // xy = cursor point (NDC), z = strength 0..1
+uniform float uNow;
+uniform vec4 uTrail[${TRAIL}]; // xy = cursor point (NDC), z = push start time, w = release time
 uniform vec3 uColA;
 uniform vec3 uColB;
 attribute vec3 aFrom;
@@ -69,29 +74,47 @@ void main() {
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
   vec4 clip = projectionMatrix * mv;
 
-  // hover: particles inside a wide circle around the cursor scatter outward by a random amount —
-  // some all the way to the rim, others only a little — leaving just a tiny clear spot under the
-  // pointer. Screen space, so it sits exactly under the cursor. Every trail point pushes; the
-  // strongest push wins, and as old points fade the particles glide slowly back into place.
+  // hover: particles near the cursor scatter outward by a random amount, leaving a small clear spot.
+  // The edge isn't a circle — its radius wobbles with angle and slowly over time — and each particle
+  // is thrown a little off-radial. Pushing is quick; letting go is slower, eased, and every particle
+  // takes its own random time to settle. Every trail point pushes; the strongest push wins.
   vec2 ndc = clip.xy / clip.w;
-  const float R = 0.2;
-  float r2 = fract(aRandom.x * 7.13 + aRandom.y * 3.71);          // independent per-particle random
+  float r2 = fract(aRandom.x * 7.13 + aRandom.y * 3.71);          // independent per-particle randoms
+  float r3 = fract(aRandom.z * 5.31 + aRandom.x * 2.17);
+  float r4 = fract(aRandom.y * 9.73 + aRandom.z * 1.37);
   float reach = 0.05 + 0.95 * pow(r2, 1.4);                          // how far this one gets pushed
+  float back = mix(${RETURN_MIN.toFixed(2)}, ${RETURN_MAX.toFixed(2)}, r3);                    // its own return time (s)
+  float delay = r4 * 0.25;                                           // and a small head start / lag
+  float skew = (r4 - 0.5) * 0.9;                                     // off-radial throw (radians)
   vec2 offs = vec2(0.0);
   float push = 0.0;
   for (int i = 0; i < ${TRAIL}; i++) {
-    float s = uTrail[i].z;
-    if (s < 0.002) continue;
-    vec2 toP = (ndc - uTrail[i].xy) * vec2(uAspect, 1.0);
+    vec4 tr = uTrail[i];
+    float rel = clamp((uNow - tr.w - delay) / back, 0.0, 1.0);
+    if (rel >= 1.0) continue;
+    float grow = clamp((uNow - tr.z) / ${PUSH_TIME.toFixed(2)}, 0.0, 1.0);
+    grow = 1.0 - (1.0 - grow) * (1.0 - grow);                         // ease out: quick shove
+    rel = rel * rel * rel * (rel * (rel * 6.0 - 15.0) + 10.0);       // smootherstep: gentle start + landing
+    float s = grow * (1.0 - rel);
+    vec2 toP = (ndc - tr.xy) * vec2(uAspect, 1.0);
     float d = length(toP);
+    if (d >= 0.34) continue;
+    float ang = atan(toP.y, toP.x);
+    float seed = dot(tr.xy, vec2(3.1, 5.7));
+    float R = 0.19 * (1.0 + 0.24 * sin(3.0 * ang + seed + uNow * 0.7)
+                          + 0.14 * sin(5.0 * ang - seed * 1.7 - uNow * 0.5)
+                          + 0.08 * sin(9.0 * ang + seed * 2.3));
+    R *= 0.85 + 0.3 * r3;                                            // ragged, not a clean rim
     if (d >= R) continue;
     float nd = d + (R - d) * reach;                                  // new distance from the cursor
     nd = max(nd, 0.018 + aRandom.z * 0.012);                         // minimal clear spot
     float amt = (nd - d) * s;
-    if (amt > push * R) {
-      push = amt / R;
+    if (amt > push * 0.19) {
+      push = amt / 0.19;
       vec2 dir2 = toP / max(d, 1e-4);
-      offs = dir2 * amt + vec2(-dir2.y, dir2.x) * push * 0.02 * (aRandom.y - 0.5);
+      float c = cos(skew), sn = sin(skew);
+      dir2 = vec2(c * dir2.x - sn * dir2.y, sn * dir2.x + c * dir2.y);
+      offs = dir2 * amt;
     }
   }
   clip.xy += vec2(offs.x / uAspect, offs.y) * clip.w;
@@ -117,7 +140,8 @@ function Morph({ shape, reduced }: { shape: number; reduced: boolean }) {
   const { gl, size } = useThree()
   const mouse = useRef(new THREE.Vector2(9, 9))
   const dropped = useRef(new THREE.Vector2(9, 9)) // where the last trail point was left
-  const nextSlot = useRef(1)
+  const wasInside = useRef(false)
+  const lastDrop = useRef(0)
   const active = useRef(false)
   const client = useRef({ x: 0, y: 0 })
   const pointerNdc = useRef(new THREE.Vector2())
@@ -153,7 +177,8 @@ function Morph({ shape, reduced }: { shape: number; reduced: boolean }) {
       uPixelRatio: { value: 1 },
       uSpread: { value: 0 },
       uAspect: { value: 1 },
-      uTrail: { value: Array.from({ length: TRAIL }, () => new THREE.Vector3(9, 9, 0)) },
+      uNow: { value: 0 },
+      uTrail: { value: Array.from({ length: TRAIL }, () => new THREE.Vector4(9, 9, 0, -HELD)) },
       uColA: { value: new THREE.Color() },
       uColB: { value: new THREE.Color() },
     }),
@@ -221,20 +246,34 @@ function Morph({ shape, reduced }: { shape: number; reduced: boolean }) {
     )
     const halfH = CAM_Z * Math.tan(((FOV / 2) * Math.PI) / 180)
     const inside = !reduced && active.current && Math.hypot(pointer.x * aspect, pointer.y) < 2.1 / halfH
-    const trail = m.uniforms.uTrail.value as THREE.Vector3[]
+    const now = clock.elapsedTime
+    const trail = m.uniforms.uTrail.value as THREE.Vector4[]
     const head = trail[0]
-    if (inside) {
-      if (head.z < 0.02) mouse.current.set(pointer.x, pointer.y) // fresh entry: start under the pointer
-      else mouse.current.lerp(pointer, 1 - Math.exp(-dt * 18))
-      // moved far enough → leave a trail point behind at full strength; it releases slowly
-      if (mouse.current.distanceTo(dropped.current) > DROP_EVERY) {
-        trail[nextSlot.current].set(mouse.current.x, mouse.current.y, head.z)
-        nextSlot.current = (nextSlot.current % (TRAIL - 1)) + 1
-        dropped.current.copy(mouse.current)
-      }
+    // leave a released copy of the head behind, in the slot that has been let go the longest
+    const drop = () => {
+      let slot = 1
+      for (let i = 2; i < TRAIL; i++) if (trail[i].w < trail[slot].w) slot = i
+      trail[slot].set(head.x, head.y, head.z, now)
+      dropped.current.copy(mouse.current)
+      lastDrop.current = now
     }
-    head.set(mouse.current.x, mouse.current.y, THREE.MathUtils.damp(head.z, inside ? 1 : 0, inside ? PUSH_RATE : RETURN_RATE, dt))
-    for (let i = 1; i < TRAIL; i++) trail[i].z = THREE.MathUtils.damp(trail[i].z, 0, RETURN_RATE, dt)
+    if (inside) {
+      if (!wasInside.current) {
+        // fresh entry: whatever the head was still doing keeps releasing; a new push starts here
+        if (head.w < HELD) drop()
+        mouse.current.set(pointer.x, pointer.y)
+        head.set(pointer.x, pointer.y, now, HELD)
+        dropped.current.copy(mouse.current)
+      } else {
+        mouse.current.lerp(pointer, 1 - Math.exp(-dt * 18))
+        if (mouse.current.distanceTo(dropped.current) > DROP_EVERY && now - lastDrop.current > DROP_GAP) drop() // spot it moved off starts releasing
+        head.x = mouse.current.x
+        head.y = mouse.current.y
+      }
+    } else if (wasInside.current) {
+      head.w = now // let go
+    }
+    wasInside.current = inside
 
     // colours ease toward the current shape's pair
     const [a, b] = PALETTE[SHAPES[current.current]]
@@ -251,6 +290,7 @@ function Morph({ shape, reduced }: { shape: number; reduced: boolean }) {
     if (scrollState.boost > 0) scrollState.boost = scrollState.boost < 0.005 ? 0 : THREE.MathUtils.damp(scrollState.boost, 0, 1.4, dt)
 
     m.uniforms.uTime.value = reduced ? 0 : t
+    m.uniforms.uNow.value = now
     m.uniforms.uSpread.value = THREE.MathUtils.damp(m.uniforms.uSpread.value, Math.max(0, k - 0.3) * 1.6 + scrollState.boost * 0.6, 5, dt)
     m.uniforms.uAspect.value = aspect
     m.uniforms.uPixelRatio.value = gl.getPixelRatio()

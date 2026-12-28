@@ -47,7 +47,7 @@ export default function Hero() {
   }, [])
 
   useEffect(() => {
-    const id = window.setInterval(() => setRole((r) => (r + 1) % roles.length), 6000)
+    const id = window.setInterval(() => setRole((r) => (r + 1) % roles.length), 9500)
     return () => window.clearInterval(id)
   }, [])
 
