@@ -25,12 +25,13 @@ const CAM_Z = 6.2
 const FOV = 40
 // cursor trail: slot 0 follows the pointer, the rest are spots it left behind. Each remembers when it
 // started pushing and when it was let go; the shader eases every particle back on its own clock.
-const TRAIL = 24
-const PUSH_TIME = 0.22 // seconds to get pushed out
+const TRAIL = 40
+const PUSH_TIME = 0.45 // seconds to get pushed out
 const RETURN_MIN = 1.1 // each particle takes a random time in [min, max] seconds to settle back
 const RETURN_MAX = 2.8
-const DROP_EVERY = 0.045 // NDC distance the pointer moves before it leaves a trail point
-const DROP_GAP = 0.13 // …and at most this often (s), so a slot is never reused before it has settled
+const DROP_EVERY = 0.03 // NDC distance the pointer moves before it leaves a trail point
+const DROP_GAP = 0.08 // …and at most this often (s), so a slot is never reused before it has settled
+const MORPH_TIME = 1.9 // seconds for one shape to flow into the next
 const HELD = 1e6 // "not released yet"
 
 const PALETTE = Object.fromEntries(
@@ -56,8 +57,8 @@ varying float vAlpha;
 
 void main() {
   // per-particle staggered, eased morph
-  float t = clamp((uMorph - aRandom.x * 0.35) / 0.65, 0.0, 1.0);
-  t = t * t * (3.0 - 2.0 * t);
+  float t = clamp((uMorph - aRandom.x * 0.45) / 0.55, 0.0, 1.0);
+  t = t * t * t * (t * (t * 6.0 - 15.0) + 10.0);
   vec3 p = mix(aFrom, aTo, t);
 
   // swirl out along an arc mid-transition
@@ -87,13 +88,13 @@ void main() {
   float delay = r4 * 0.25;                                           // and a small head start / lag
   float skew = (r4 - 0.5) * 0.9;                                     // off-radial throw (radians)
   vec2 offs = vec2(0.0);
-  float push = 0.0;
+  float push = 0.0;   // strongest single push (sets the overall size)
   for (int i = 0; i < ${TRAIL}; i++) {
     vec4 tr = uTrail[i];
     float rel = clamp((uNow - tr.w - delay) / back, 0.0, 1.0);
     if (rel >= 1.0) continue;
     float grow = clamp((uNow - tr.z) / ${PUSH_TIME.toFixed(2)}, 0.0, 1.0);
-    grow = 1.0 - (1.0 - grow) * (1.0 - grow);                         // ease out: quick shove
+    grow = 1.0 - pow(1.0 - grow, 3.0);                               // ease out: quick but soft shove
     rel = rel * rel * rel * (rel * (rel * 6.0 - 15.0) + 10.0);       // smootherstep: gentle start + landing
     float s = grow * (1.0 - rel);
     vec2 toP = (ndc - tr.xy) * vec2(uAspect, 1.0);
@@ -108,15 +109,18 @@ void main() {
     if (d >= R) continue;
     float nd = d + (R - d) * reach;                                  // new distance from the cursor
     nd = max(nd, 0.018 + aRandom.z * 0.012);                         // minimal clear spot
-    float amt = (nd - d) * s;
-    if (amt > push * 0.19) {
-      push = amt / 0.19;
-      vec2 dir2 = toP / max(d, 1e-4);
-      float c = cos(skew), sn = sin(skew);
-      dir2 = vec2(c * dir2.x - sn * dir2.y, sn * dir2.x + c * dir2.y);
-      offs = dir2 * amt;
-    }
+    float amt = (nd - d) * s * smoothstep(R, R * 0.7, d);             // soft rim, no hard edge
+    vec2 dir2 = toP / max(d, 1e-4);
+    float c = cos(skew), sn = sin(skew);
+    dir2 = vec2(c * dir2.x - sn * dir2.y, sn * dir2.x + c * dir2.y);
+    // a gentle swirl while drifting back, so the return curls instead of sliding straight in
+    vec2 swirl = vec2(-dir2.y, dir2.x) * amt * 0.55 * sin(3.14159265 * rel) * (r2 > 0.5 ? 1.0 : -1.0);
+    offs += dir2 * amt + swirl;                                      // blend every trail point …
+    push = max(push, amt);
   }
+  float L = length(offs);
+  if (L > push) offs *= push / L;                                    // … but never further than the strongest one
+  push /= 0.19;
   clip.xy += vec2(offs.x / uAspect, offs.y) * clip.w;
   gl_Position = clip;
 
@@ -233,8 +237,8 @@ function Morph({ shape, reduced }: { shape: number; reduced: boolean }) {
     const aspect = size.width / size.height
     const k = Math.min(1, scrollState.y / (window.innerHeight * 0.85))
 
-    // morph progress (~1.1 s)
-    m.uniforms.uMorph.value = reduced ? 1 : Math.min(1, m.uniforms.uMorph.value + dt / 1.1)
+    // morph progress
+    m.uniforms.uMorph.value = reduced ? 1 : Math.min(1, m.uniforms.uMorph.value + dt / MORPH_TIME)
 
     // hover only over the object (a circle around it on screen). While hovering the bubble follows
     // the pointer; on leaving it stays put and fades out, so the particles ease back into place.
@@ -265,7 +269,7 @@ function Morph({ shape, reduced }: { shape: number; reduced: boolean }) {
         head.set(pointer.x, pointer.y, now, HELD)
         dropped.current.copy(mouse.current)
       } else {
-        mouse.current.lerp(pointer, 1 - Math.exp(-dt * 18))
+        mouse.current.lerp(pointer, 1 - Math.exp(-dt * 9)) // glide after the pointer
         if (mouse.current.distanceTo(dropped.current) > DROP_EVERY && now - lastDrop.current > DROP_GAP) drop() // spot it moved off starts releasing
         head.x = mouse.current.x
         head.y = mouse.current.y
