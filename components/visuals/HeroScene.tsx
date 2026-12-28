@@ -27,10 +27,10 @@ const FOV = 40
 // started pushing and when it was let go; the shader eases every particle back on its own clock.
 const TRAIL = 40
 const PUSH_TIME = 0.45 // seconds to get pushed out
-const RETURN_MIN = 1.1 // each particle takes a random time in [min, max] seconds to settle back
-const RETURN_MAX = 2.8
+const RETURN_MIN = 1.4 // each particle takes a random time in [min, max] seconds to settle back
+const RETURN_MAX = 3.4
 const DROP_EVERY = 0.03 // NDC distance the pointer moves before it leaves a trail point
-const DROP_GAP = 0.08 // …and at most this often (s), so a slot is never reused before it has settled
+const DROP_GAP = 0.09 // …and at most this often (s), so a slot is never reused before it has settled
 const MORPH_TIME = 1.9 // seconds for one shape to flow into the next
 const HELD = 1e6 // "not released yet"
 
